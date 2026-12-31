@@ -9,5 +9,5 @@
 "band": "Strap", "W": "Strap", "strapColor": "Strap", "stitchColor": "Strap", "taper": "Strap",
 "back": "Back",
 "backText": "Engraving", "backCenter": "Engraving", "sideText": "Engraving", "ringText": "Engraving", "crownText": "Engraving", "engraveFont": "Engraving", "engraveFill": "Engraving", "engraveSize": "Engraving",
-"barrel": "Movement", "centerPin": "Movement", "center": "Movement", "thirdPin": "Movement", "third": "Movement", "fourthPin": "Movement", "fourth": "Movement", "escapePin": "Movement", "turns": "Movement"
+"barrel": "Movement", "centerPin": "Movement", "center": "Movement", "thirdPin": "Movement", "third": "Movement", "fourthPin": "Movement", "fourth": "Movement", "escapePin": "Movement", "turns": "Movement", "amplitude": "Movement", "balanceI": "Movement", "lift": "Movement"
 }
