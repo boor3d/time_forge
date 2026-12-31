@@ -1,6 +1,6 @@
 // Draw a box on the watch and open a chat that can only edit the parts inside it.
 {
-const parts=['Case','Bezel','Crystal','Dial','Markers','Hands','Crown','Strap','Back','Movement'],stageNow=()=>active?$('viewport'):$('art')
+const parts=['Case','Bezel','Crystal','Dial','Markers','Hands','Crown','Strap','Back','Engraving','Movement'],stageNow=()=>active?$('viewport'):$('art')
 const svgns='http://www.w3.org/2000/svg',overlay=document.createElementNS(svgns,'svg')
 overlay.id='areas';document.querySelector('article').append(overlay)
 let picking=false,drag=null,areaCount=0
@@ -80,11 +80,13 @@ overlay.onpointerup=()=>{
  // Ignore slivers at the edges of the box. The part buttons in the chat can add them back.
  let ranked=Object.keys(found.counts).sort((p,q)=>found.counts[q]-found.counts[p])
  setPicking(false)
- let c=newChat({number:++areaCount,pin:found.pin,groups:ranked.filter((g,i)=>!i||found.counts[g]>=found.hits*.03)})
+ let c=newChat({number:++areaCount,pin:found.pin,groups:engravable(ranked.filter((g,i)=>!i||found.counts[g]>=found.hits*.03))})
  openChat(c,false);$('q').focus({preventScroll:innerWidth>820})
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&picking)setPicking(false)})
 
+// These parts can carry engraving, so a chat about one of them can add it.
+function engravable(list){return !list.includes('Engraving')&&list.some(g=>['Case','Crown','Dial','Back'].includes(g))?[...list,'Engraving']:list}
 // Chat list
 const areaName=a=>a.groups.length>3?a.groups.slice(0,2).join(', ')+' +'+(a.groups.length-2):a.groups.join(', ')||'No parts'
 const areaFields=a=>keys.filter(k=>a.groups.includes(GROUPS[k]))
