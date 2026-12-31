@@ -24,8 +24,10 @@ export const dialHex=d=>d.dial==='Custom'?d.dialColor:DIALS[d.dial]
 export const bezelHex=d=>d.bezel==='Custom'?d.bezelColor:BEZELS[d.bezel]
 export const accentHex=d=>d.accent==='Custom'?d.accentColor:ACCENTS[d.accent]
 export const printHex=d=>({White:'#f3f4ed',Black:'#161f2d',Gold:'#d9b26a'})[d.printTone]||(isLight(dialHex(d))?'#161f2d':'#f3f4ed')
+// The printed ring of the date disc stays on the movement, however large the dial is.
+const DATE_RING=11.2
 // Date window centre and sub-dial centres, in mm from the dial centre (y up)
-export function datePos(d){let a=d.aperture/2,k=a-4.6;return {"3 o'clock":[a-3.1,0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-a+2.9]}[d.date]}
+export function datePos(d){let a=d.aperture/2,k=Math.min(a-4.6,DATE_RING);return {"3 o'clock":[Math.min(a-3.1,DATE_RING),0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-Math.min(a-2.9,DATE_RING)]}[d.date]}
 export function subdialsAt(d){let a=d.aperture/2,R=a*.2;return d.subdials==='None'?[]:d.subdials==='Small seconds'?[[0,-a*.47,a*.23]]:[[a*.47,0,R],[0,-a*.47,R],[-a*.47,0,R]]}
 export const dialHoles=d=>{let at=datePos(d);return [...subdialsAt(d).map(([x,y,r])=>({x,y,r:r-.06})),...(at?[{x:at[0],y:at[1],w:2.6,h:2}]:[])]}
 export const skipMarker=(d,i)=>d.date==="3 o'clock"&&i===3||d.date==="6 o'clock"&&i===6
@@ -50,7 +52,7 @@ export function markers(kit){
   else{box(x,y,face+.21,1.46*s,3.02*s,.42,trim,.1).rotation.z=-u;box(x,y,face+.42,1.1*s,2.66*s,.12,lume,.05).rotation.z=-u}
  }
 }
-function handOutline(style,h,wide,f,b){
+export function handOutline(style,h,wide,f,b){
  let j=wide*f/2,tip=h-b*.4
  if(style==='Baton')return [[-j,b],[j,b],[j,h-(b>0?.7:0)],[-j,h-(b>0?.7:0)]]
  if(style==='Dauphine'){let s=h*.2;return b>0?[[0,s*.6],[j*1.3,s+.6],[0,h-2.2],[-j*1.3,s+.6]]:[[0,b*1.6],[j*1.7,s],[0,h],[-j*1.7,s]]}
@@ -118,7 +120,7 @@ export function dateWindow(kit){
  let at=datePos(kit.d);if(!at)return
  let {d,face,box,mesh,mat,trim}=kit,[x,y]=at
  let map=dateMap(kit)
- mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face-.42)
+ mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face-.3)
  for(let s of [-1,1]){box(x,y+s*1.09,face-.17,2.98,.2,.62,trim,.07);box(x+s*1.4,y,face-.17,.2,2.38,.62,trim,.07)}
 }
 // Dial base under the print. Sunburst is brushed metal, matte is paint. Ink stays painted unless smoked.
@@ -191,20 +193,20 @@ function lens(kit,x,y,z){
  let {d,face,mesh,mat}=kit,map=dateMap(kit),m=mat(0xffffff,0,.6,{map})
  m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 lensAt,lensEye;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlensAt=position;lensEye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
-  s.fragmentShader='varying vec3 lensAt,lensEye;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 look=lensAt-lensEye;vec2 q=lensAt.xy/1.5+look.xy/look.z*${(face-.42-z).toFixed(3)};if(look.z>=0.||abs(q.x)>1.3||abs(q.y)>1.)discard;diffuseColor*=texture2D(map,q/vec2(2.6,2.)+.5);`)}
+  s.fragmentShader='varying vec3 lensAt,lensEye;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 look=lensAt-lensEye;vec2 q=lensAt.xy/1.5+look.xy/look.z*${((face-.3-z)*.6).toFixed(3)};if(look.z>=0.||abs(q.x)>1.3||abs(q.y)>1.)discard;diffuseColor*=texture2D(map,q/vec2(2.6,2.)+.5);`)}
  let o=mesh(new T.PlaneGeometry(3.3,2.6),m,x,y,z);o.castShadow=false;o.receiveShadow=false;o.userData.viewOnly=true}
 export function crystal(kit){
  let {d,a,top,ring,mesh,box,glass,edge}=kit,c=a-.22,sag=d.crystal==='Domed'?1.15:.3,lift=d.crystal==='Box'?1.1:0
- let rim=ring(a+.01,a-.42,top-.6+lift/2,1.2+lift,edge,.22);rim.userData.solid=true
+ let rim=ring(a+.01,a-.42,top+(lift-d.crystalT)/2,d.crystalT+lift,edge,.22);rim.userData.solid=true
  mesh(dome(c,sag),glass,0,0,top-.16+lift).renderOrder=5
  let at=d.magnifier==='On'&&datePos(d)
  if(at){let [x,y]=at;box(x,y,top-.16+lift+sag*(1-(x*x+y*y)/(c*c))+.12,3.6,2.9,.5,glass,.24).renderOrder=6;lens(kit,x,y,top-.2+lift+sag*(1-(x*x+y*y)/(c*c)))}
 }
 export function crown(kit){
- let {d,r,rc,base,box,mesh,metal,mirror,flank,brushed}=kit,k=d.crownD/6.6,e=d.crownD/2-3.3,h=d.crownL,z=base-2.9,on=(g,m,x)=>mesh(g.rotateY(pi/2),m,x,0,z)
+ let {d,r,rc,base,box,mesh,metal,mirror,flank,brushed}=kit,k=d.crownD/6.6,e=d.crownD/2-3.3,h=d.crownL,z=kit.crownZ,on=(g,m,x)=>mesh(g.rotateY(pi/2),m,x,0,z)
  if(d.guards==='On')for(let s of [-1,1]){
-  let g=new T.Shape(),y0=3.7+e;g.moveTo(r-3,s*y0);g.lineTo(r+1.5,s*y0);g.quadraticCurveTo(r+2.35,s*(y0+.05),r+2.25,s*(y0+1));g.bezierCurveTo(r+2,s*(6.6+e),rc*Math.cos(.42)+1.1,s*(rc*Math.sin(.42)-1.6+e),rc*Math.cos(.5),s*rc*Math.sin(.5));g.lineTo(r-4,s*(7+e));g.closePath()
-  mesh(extrude(g,4.6,.32),[brushed,flank],0,0,base-5.1)}
+  let g=new T.Shape(),y0=3.7+e,clear=y=>Math.sqrt(Math.max(0,(kit.bore+.3)**2-y*y));g.moveTo(clear(y0),s*y0);g.lineTo(r+1.5,s*y0);g.quadraticCurveTo(r+2.35,s*(y0+.05),r+2.25,s*(y0+1));g.bezierCurveTo(r+2,s*(6.6+e),rc*Math.cos(.42)+1.1,s*(rc*Math.sin(.42)-1.6+e),rc*Math.cos(.5),s*rc*Math.sin(.5));for(let k=0;k<=8;k++){const y=7+e-(3.3)*k/8;g.lineTo(clear(y),s*y)}g.closePath()
+  mesh(extrude(g,kit.mid[1]-kit.mid[0]-.5,.32),[brushed,flank],0,0,kit.mid[0]+.3)}
  let body=h-.65
  on(tube(2.5*k,0,3.2,.1,64),metal,r-.8);on(knurl(3.3*k,.38,Math.round(32*k),body,.42,1.6),mirror,r+.375+body/2)
  on(revolve([[0,-.3],[2.86*k,-.3],[2.86*k,.06],[2.5*k,.2],[0,.3]],.1,96),flank,r+h-.25)

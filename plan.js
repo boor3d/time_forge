@@ -80,10 +80,4 @@ export function front(d,dims){
  if(dims)s+=line(-25,-L/2,-25,L/2)+T(-28,0,L)+T(21,-27,'Ø '+D+' mm')
  return s}
 export function dial(d,dims){let a=d.aperture/2;return face(d)+(dims?line(-25,-a,-25,a)+T(-28,0,d.aperture)+T(0,20,'Ø '+d.aperture+' mm'):'')}
-export function section(d,dims){
- let {D,H:h,aperture,crownD,crownL}=d,r=D/2,a=aperture/2,left=d.crownAt==="9 o'clock",s=''
- s+=R(-r+3,h/2-1.6,D-6,1.6,M,.4)+R(-r,-h/2+4,D,h-5.4,M,.3)+R(-r,-h/2+1,D,3.1,d.bezelType==='Smooth'||d.bezelType==='Fluted'?M:bezelHex(d),.2)
- s+=d.crystal==='Domed'?P(`M${-a} ${-h/2+1.1}V${-h/2}Q0 ${-h/2-1.9} ${a} ${-h/2}V${-h/2+1.1}Z`,'#b6dae5'):R(-a,-h/2-(d.crystal==='Box'?1.1:0),2*a,d.crystal==='Box'?2.2:1.1,'#b6dae5',.3)
- s+=R(left?-r-crownL:r-1,h/2-5-crownD/2,crownL+1,crownD,M,.6)+R(-14.5,h/2-8,29,5.5,'#1e4842',.3)+T(0,h/2-4.8,'29 × 5.5 target',1.45)
- if(dims)s+=line(-r,10,r,10)+T(0,12,D+' mm')+line(-28,-h/2,-28,h/2)+T(-30,0,h)
- return s}
+export {section,movement} from './drawings.js'

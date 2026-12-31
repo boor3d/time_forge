@@ -1,13 +1,13 @@
 {
-"D": "Case", "L": "Case", "H": "Case", "lugDrop": "Case", "caseMetal": "Case", "caseFinish": "Case",
+"D": "Case", "L": "Case", "H": "Case", "lugDrop": "Case", "depth": "Case", "caseMetal": "Case", "caseFinish": "Case",
 "crownAt": "Crown", "crownD": "Crown", "crownL": "Crown", "guards": "Crown", "pushers": "Crown",
 "bezelType": "Bezel", "bezel": "Bezel", "bezelColor": "Bezel", "bezelColor2": "Bezel",
-"aperture": "Crystal", "crystal": "Crystal", "magnifier": "Crystal",
+"aperture": "Crystal", "crystal": "Crystal", "crystalT": "Crystal", "magnifier": "Crystal",
 "dial": "Dial", "dialColor": "Dial", "dialFinish": "Dial", "track": "Dial", "brandText": "Dial", "line1": "Dial", "line1Color": "Dial", "line2": "Dial", "printTone": "Dial", "date": "Dial", "dateDay": "Dial", "subdials": "Dial",
 "marker": "Markers", "markerSize": "Markers", "lumeColor": "Markers",
 "hands": "Hands", "handMetal": "Hands", "hourLen": "Hands", "minLen": "Hands", "handW": "Hands", "secondHand": "Hands", "accent": "Hands", "accentColor": "Hands", "gmtHand": "Hands", "gmtHour": "Hands", "hour": "Hands", "minute": "Hands", "second": "Hands",
 "band": "Strap", "W": "Strap", "strapColor": "Strap", "stitchColor": "Strap", "taper": "Strap", "wrist": "Strap",
-"back": "Back",
+"back": "Back", "backT": "Back",
 "backText": "Engraving", "backCenter": "Engraving", "sideText": "Engraving", "ringText": "Engraving", "crownText": "Engraving", "engraveFont": "Engraving", "engraveFill": "Engraving", "engraveSize": "Engraving",
 "rotor": "Movement", "rotorMetal": "Movement", "barrel": "Movement", "centerPin": "Movement", "center": "Movement", "thirdPin": "Movement", "third": "Movement", "fourthPin": "Movement", "fourth": "Movement", "escapePin": "Movement", "turns": "Movement", "amplitude": "Movement", "balanceI": "Movement", "lift": "Movement"
 }

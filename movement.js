@@ -4,8 +4,6 @@ import * as T from 'three'
 import {caliber,outline,PLATE,DIAL_SIDE} from './caliber.js'
 import {revolve,tube,extrude,brush} from './shapes.js'
 const pi=Math.PI,tau=pi*2,rad=pi/180
-// Height of the main plate surface in the watch. This lines the winding stem up with the crown.
-export const seat=top=>top-7
 const ROTORS={Gold:0xe2ad5c,Steel:0xd2d2d1,Black:0x2a2c30}
 
 const arcs=(path,{start,segs})=>{let at=start;path.moveTo(...start);for(const {to,c,ccw} of segs){if(c)path.absarc(...c,Math.hypot(at[0]-c[0],at[1]-c[1]),Math.atan2(at[1]-c[1],at[0]-c[0]),Math.atan2(to[1]-c[1],to[0]-c[0]),!ccw);else path.lineTo(...to);at=to}return path}
@@ -35,10 +33,10 @@ const perlageMap=g=>{const N=1024,im=g.createImageData(N,N),n=12,s=N/n,R=s*.72;f
  g.putImageData(im,0,0)}
 
 export function movement(kit){
- const {d,top,face,mesh,mat,turning,fixed,forged,printed,chrome,steel,dark}=kit,c=caliber(d),{byId:P,axes:A}=c,sig=[d.barrel,d.centerPin,d.center,d.thirdPin,d.third,d.fourthPin,d.fourth,d.escapePin]
+ const {d,mesh,mat,turning,fixed,forged,printed,chrome,steel,dark}=kit,c=caliber(d),{byId:P,axes:A}=c,sig=[d.barrel,d.centerPin,d.center,d.thirdPin,d.third,d.fourthPin,d.fourth,d.escapePin]
  const make=(id,fn)=>forged('mv-'+id,[],fn),part=(id,fn)=>forged('mv-'+id,sig,fn)
  const geneva=mat(0xd9d8d5,1,.24,{normalMap:fixed('geneva',genevaMap,1024),anisotropy:.55}),plate=mat(0xcfcdc9,1,.3,{anisotropyMap:fixed('perlage',perlageMap,1024),anisotropy:.65})
- const gilt=mat(0xdca95b,1,.25,{anisotropy:.6}),snail=mat(0xd4d4d3,1,.2,{anisotropy:.85}),violet=mat(0x9c3b4a,1,.26,{anisotropy:.5}),blued=mat(0x2342a0,1,.17),ruby=mat(0xa8062f,0,.05,{clearcoat:1}),heavy=mat(ROTORS[d.rotorMetal],1,.3,{anisotropy:.45}),post=mat(0xb9b9b8,1,.42),inlay=mat(0xd9a650,1,.35)
+ const gilt=mat(0xdca95b,1,.25,{anisotropy:.6}),snail=mat(0xd4d4d3,1,.2,{anisotropy:.85}),violet=mat(0x9c3b4a,1,.26,{anisotropy:.5}),blued=mat(0x1d378c,1,.18),ruby=mat(0xa8062f,0,.05,{clearcoat:1}),heavy=mat(ROTORS[d.rotorMetal],1,.3,{anisotropy:.45}),post=mat(0xb9b9b8,1,.42),inlay=mat(0xd9a650,1,.35)
  const lift=(o,h)=>{o.position.z=h;return o}
 
  // Screw with a polished head and a real slot. Jewel with its oil sink and pivot.
@@ -51,7 +49,7 @@ export function movement(kit){
  mesh(part('plate',()=>{const s=new T.Shape();s.absarc(0,0,PLATE,0,tau,false);s.holes.push(round(B.x,B.y,c.drum+.18));return flat(extrude(s,1,.12),10)}),[plate,chrome],0,0,-1)
  mesh(make('under',()=>brush(revolve([[6.2,DIAL_SIDE],[PLATE-.2,DIAL_SIDE],[PLATE-.2,-.96],[6.2,-.96]],.08),'round')),snail)
  mesh(make('floor',()=>brush(revolve([[.5,-1],[8.6,-1],[8.6,-.9],[.5,-.9]],.02),'round')),snail)
- mesh(make('holder',()=>revolve([[PLATE-.5,DIAL_SIDE-Math.max(.2,face-.3-seat(top)+DIAL_SIDE)],[13.15,DIAL_SIDE-Math.max(.2,face-.3-seat(top)+DIAL_SIDE)],[13.15,DIAL_SIDE+.02],[PLATE-.5,DIAL_SIDE+.02]],.05)),steel).geometry
+ mesh(forged('mv-holder',[kit.bore],()=>tube(kit.bore-.1,PLATE+.05,1.4,.06)),steel,0,0,DIAL_SIDE+.7)
 
  // Wheels and pinions, grouped by the arbor they turn on.
  const looks={barrel:[gilt,0],centreWheel:[gilt,5],thirdWheel:[gilt,5],fourthWheel:[gilt,5],ratchet:[snail,0],crownWheel:[snail,0],reductionWheel:[gilt,4],reverserA:[violet,3],reverserB:[violet,3],rotorGear:[steel,0],minuteWheel:[gilt,0],hourWheel:[gilt,0]}

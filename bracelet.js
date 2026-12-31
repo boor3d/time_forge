@@ -10,7 +10,7 @@ export const SHORT=FIRST+8*STEP
 // Curve of one half, in the plane through 12 and 6 o'clock. It leaves the lugs almost flat, bends most
 // at the side of the wrist and meets the other half at the clasp. Metal bracelets come in whole links.
 export function wristPath(d){
- const y0=d.D/2-.85,z0=d.H/2-4-2.94,a=.155,wish=(d.wrist+14)/2-y0,links=Math.max(7,Math.round((wish-CLASP-FIRST+STEP/2)/STEP)),S=CLASP+FIRST+links*STEP-STEP/2,N=600,h=S/N
+ const y0=d.D/2-.85,z0=d.H/2-7.7,a=.155,wish=(d.wrist+14)/2-y0,links=Math.max(7,Math.round((wish-CLASP-FIRST+STEP/2)/STEP)),S=CLASP+FIRST+links*STEP-STEP/2,N=600,h=S/N
  function trace(m){
   const w=u=>.35+Math.exp(-(((u-m)/.2)**2));let total=0
   for(let i=0;i<N;i++)total+=w((i+.5)/N)
@@ -109,7 +109,7 @@ export function strap(kit){
  if(band==='Mesh'){
   const map=printed('mesh',[],g=>{g.fillStyle='#777';g.fillRect(-1,-1,2,2);for(let i=0;i<8;i++)for(let k=0;k<8;k++){let x=(i+(k%2)/2)/4-1,y=k/4-1;g.save();g.translate(x+.12,y+.12);g.rotate(k%2?.6:-.6);g.fillStyle='#fff';g.fillRect(-.13,-.05,.26,.1);g.fillStyle='#bbb';g.fillRect(-.13,.02,.26,.03);g.restore()}},512)
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(4,7);const weave=mat(METALS[d.caseMetal][1],1,.34,{map})
-  for(const j of [-1,1]){sweep(j,slab(-1.1,1.1,.4),weave,-3,kit.short?end:S-CLASP+1);box(0,j*(r-.9),base-3.2,W-.32,3.6,3.2,metal,.45)}
+  for(const j of [-1,1]){sweep(j,slab(-1.1,1.1,.4),weave,-3,kit.short?end:S-CLASP+1);box(0,j*(r-.9),at(0).z-.3,W-.32,3.6,3,metal,.45)}
   if(!kit.short)clasp(half(S)+.45,1.7)
   return}
 

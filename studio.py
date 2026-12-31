@@ -22,7 +22,7 @@ def valid(d):
   elif type(y) not in (float,int) or not a[0]<=y<=a[1] or abs(round(y/a[2])*a[2]-y)>1e-7:return False
  return True
 def scad_values(d):
- return {**{k:d[k] for k in ['D','L','W','H','aperture','crownD','crownL']},'crownA':{"3 o'clock":0,"4 o'clock":-30,"9 o'clock":180}[d['crownAt']],'guards':int(d['guards']=='On'),'pushers':int(d['pushers']=='On')}
+ return {**{k:d[k] for k in ['D','L','W','H','aperture','crownD','crownL']},'crownZ':round(d['H']-d['crystalT']-4.4,2),'crownA':{"3 o'clock":0,"4 o'clock":-30,"9 o'clock":180}[d['crownAt']],'guards':int(d['guards']=='On'),'pushers':int(d['pushers']=='On')}
 def read_changes(rows,allowed):
  """Turn proposed changes into exact setting values. Returns the good ones and, in words, what was wrong with the rest."""
  out,problems={},[]
