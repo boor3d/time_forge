@@ -36,7 +36,7 @@
 "hands":["Style","Sword","Sword","Baton","Dauphine","Leaf","Mercedes"],
 "handMetal":["Hand and marker metal","Steel","Steel","Gold","Rose gold","Black"],
 "hourLen":["Hour length %",65.5,45,75,0.5],
-"minLen":["Minute length %",87,65,95,0.5],
+"minLen":["Minute length %",93,65,95,0.5],
 "handW":["Width",1,0.6,1.5,0.05],
 "secondHand":["Seconds style","Lollipop","Lollipop","Plain","None"],
 "accent":["Seconds colour","Red","Red","Ice","Amber","Custom"],
@@ -68,5 +68,8 @@
 "fourthPin":["Fourth pinion",10,8,18,1],
 "fourth":["Fourth",128,80,144,1],
 "escapePin":["Escape pinion",8,6,16,1],
-"turns":["Drum turns",9,4,12,0.5]
+"turns":["Drum turns",7,4,12,0.5],
+"amplitude":["Balance amplitude °",280,180,330,5],
+"balanceI":["Balance inertia mg·cm²",4.5,2,16,0.1],
+"lift":["Lift angle °",50,38,58,1]
 }
