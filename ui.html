@@ -49,11 +49,15 @@ aside{padding:0;overflow:auto;min-height:0}#steps{position:sticky;top:0;z-index:
 <h3>Saved designs</h3><p class=hint>Kept in this browser. Compare lists what differs from the current design.</p><div id=versions><div class=row><input type=text id=versionName maxlength=40 placeholder="Name" aria-label="Name for this design"><button id=keep>Save current</button></div><div id=versionList></div><div id=diff></div></div>
 <h3>Other ways to start</h3><div class=row><button id=open>Open design file</button><input type=file hidden id=file accept=".json"><button id=reset>Start over</button></div></section>
 <section class=step id=step-design hidden><p class=hint>Choose a part here or click it on the watch.</p><div id=groups aria-label="Watch parts"></div><div id=partHead><h2 id=partName></h2><div class=row id=partTools></div></div><button id=hiddenNote hidden></button><div id=partNotes></div><div id=params></div></section>
-<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>This is a styling concept. Fit, water resistance, strength, moving clearances and timing need a watchmaker. The movement view shows pitch circles only.</p></section>
+<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>Water rating, crystal strength, power reserve and clearances are calculated from standard formulas, not tested. The movement has no plates, bridges or shock protection yet. Have a watchmaker review everything before you order parts.</p></section>
 <section class=step id=step-export hidden><h3>Pictures and 3D</h3><p id=asShown hidden></p>
 <div class=out><div><p>Picture</p><small>PNG of the 3D view, clear background</small></div><button id=shot>PNG</button></div>
 <div class=out><div><p>3D model</p><small>GLB for Blender, web viewers and AR</small></div><button id=glb>GLB</button></div>
 <div class=out><div><p>Drawing</p><small>SVG at real size, in mm</small></div><div class=row><select id=drawingPick aria-label="Drawing to export"><option value=0>Front<option value=1>Dial<option value=2>Section<option value=3>Gears</select><button id=svg>SVG</button></div></div>
+<h3>Manufacturing</h3><p class=hint>The case, dial, hands and moving parts as separate, exact solids. Have the maker confirm tolerances before cutting metal.</p>
+<div class=out><div><p>STEP assembly</p><small>For SolidWorks, Fusion, CATIA and machine shops</small></div><button id=step>STEP</button></div>
+<div class=out><div><p>Part drawings</p><small>One page per part with sizes. Print it to PDF</small></div><button id=sheets>Drawings</button></div>
+<div class=out><div><p>Parts list</p><small>Material, weight and process, for Excel</small></div><button id=bom>CSV</button></div>
 <h3>Prototype the fit</h3><p class=hint>A solid case to 3D print and try on. No styling or working parts.</p>
 <div class=out><div><p>Print file</p><small>Needs OpenSCAD on this computer</small></div><button id=stl>STL</button></div>
 <div class=out><div><p>Editable case</p><small>Open it in OpenSCAD</small></div><button id=scad>SCAD</button></div>
@@ -73,16 +77,13 @@ function change(x,save=true){if(!valid(x))return $('msg').textContent='Check par
 const C=(x,y,r,f,s='none',w=.1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>',T=(x,y,t,z=1.3,c='#99daca')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+z+'" font-family="Arial" fill="'+c+'">'+t+'</text>',white='#fff9df',line=(x,y,u,v)=>'<path stroke="#77c1ae" stroke-width=".08" fill="none" d="M'+x+' '+y+'L'+u+' '+v+'"/>'
 function artwork(m){
 let s=WatchPlan.defs(d)
-if(m!==3)return s+WatchPlan[['front','dial','section'][m]](d,dims)
-let pairs=[[d.barrel,d.centerPin,.10],[d.center,d.thirdPin,.09],[d.third,d.fourthPin,.085],[d.fourth,d.escapePin,.07]]
-pairs.forEach(([x,y,m],i)=>{let u=i%2?14:-14,v=i<2?-11:12,X=m*x/2,Y=m*y/2;s+=T(u,v-8,['Barrel → Center','Center → Third','Third → Fourth','Fourth → Escape'][i])+C(u-Y,v,X,'#473c29','#e1b46c')+C(u+X,v,Y,'#366058','#8cead7')+line(u-Y,v,u+X,v)+C(u-Y,v,.15,white)+C(u+X,v,.15,white)+T(u,v+8,x+' / '+y+'   ·   '+(X+Y).toFixed(3)+' mm')})
-return s}
+return s+WatchPlan[['front','dial','section','movement'][m]](d,dims)}
 function draw(){if(window.sync3)window.sync3()
 queueMicrotask(()=>window.placeAreas?.())
 let s=artwork(mode)
 $('art').innerHTML=s;$('art').setAttribute('viewBox',[-32/zoom+pan[0],-30/zoom+pan[1],64/zoom,60/zoom].join(' '));$('info').textContent=Math.round(zoom*100)+'% / mm · drag to pan'
 edited()
-$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Envelope section • movement block is a placement study. Crown axis and clearances unresolved.','Separate pitch pairs • assumed modules 0.10 / 0.09 / 0.085 / 0.07 mm. 15 escape teeth, two beats per tooth. No friction or torque model.'][mode]
+$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Section through the crown axis, from the same parts as the STEP file. Plates, bridges and strap are not shown.','The movement from the back, with real tooth shapes in their running positions. A part turns red when it runs into another one.'][mode]
 }
 </script>
 <script>__EDITOR__</script>
@@ -101,6 +102,9 @@ function download(name,content){let link=document.createElement('a');link.href=U
 click('save',()=>download('project.json',JSON.stringify(d,null,2)));click('open',()=>$('file').click())
 $('file').onchange=async e=>{try{change(complete(JSON.parse(await e.target.files[0].text())))}catch{$('msg').textContent='Invalid project file'}e.target.value=''}
 click('svg',()=>{let m=+$('drawingPick').value;download(['front','dial','section','train'][m]+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="64mm" height="60mm" viewBox="-32 -30 64 60">'+artwork(m)+'</svg>')})
+// Building every part takes a moment, so show the message first.
+const making=(id,label,name,make)=>click(id,()=>{$('msg').textContent='Preparing '+label+'…';setTimeout(()=>{try{download(name,make());$('msg').textContent=label+' ready. Not included yet: '+WatchBuild.missing(d).join(', ')+'.'}catch(e){console.error(e);$('msg').textContent='These sizes do not fit together, so the '+label+' could not be made. Look at the design checks first.'}},30)})
+making('step','STEP file','assembly.step',()=>WatchBuild.step(d));making('bom','parts list','parts.csv',()=>WatchBuild.bom(d));making('sheets','drawings','drawings.html',()=>WatchBuild.sheets(d))
 click('scad',()=>download('case.scad',Object.entries(scadValues(d)).reduce((t,[k,v])=>t.replace(RegExp('\\b'+k+'=[0-9.-]+;'),k+'='+v+';'),template)))
 async function post(path,data={}){
  if(!local)throw Error('Launch studio.py on a computer to connect.')

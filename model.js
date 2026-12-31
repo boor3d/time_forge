@@ -8,6 +8,9 @@ import * as W from './watchparts.js'
 import {engrave} from './engraving.js'
 import {inspector} from './inspect.js'
 import * as Plan from './plan.js'
+import * as Construct from './construct.js'
+import {performance} from './caliber.js'
+import {sheets} from './drawings.js'
 const node=id=>document.getElementById(id),pi=Math.PI,tau=pi*2,rad=pi/180
 function studio(){
 const panel=node('viewport'),rig=studioRenderer(panel),{scene,camera,renderer,render,resize}=rig,controls=new OrbitControls(camera,renderer.domElement)
@@ -179,4 +182,4 @@ async function export3d(){
  let obj=root.clone();obj.scale.setScalar(.001)
  let data=await new GLTFExporter().parseAsync(obj,{binary:true});return new Blob([data],{type:'model/gltf-binary'})}
 return {...tools,pick,locate,revisit,onrender:rig.onrender,build,view,explode,resize,export3d,shot:()=>{tools.clear();return rig.shot()},thumb:()=>renderer.domElement.toDataURL('image/png'),light:t=>rig.turn(t*rad),progress:rig.progress}}
-window.makeStudio=studio;window.Watch=W;window.WatchPlan=Plan
+window.makeStudio=studio;window.Watch=W;window.WatchPlan=Plan;window.WatchBuild={...Construct,performance,sheets}

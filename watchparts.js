@@ -24,8 +24,10 @@ export const dialHex=d=>d.dial==='Custom'?d.dialColor:DIALS[d.dial]
 export const bezelHex=d=>d.bezel==='Custom'?d.bezelColor:BEZELS[d.bezel]
 export const accentHex=d=>d.accent==='Custom'?d.accentColor:ACCENTS[d.accent]
 export const printHex=d=>({White:'#f3f4ed',Black:'#161f2d',Gold:'#d9b26a'})[d.printTone]||(isLight(dialHex(d))?'#161f2d':'#f3f4ed')
+// The printed ring of the date disc stays on the movement, however large the dial is.
+const DATE_RING=11.2
 // Date window centre and sub-dial centres, in mm from the dial centre (y up)
-export function datePos(d){let a=d.aperture/2,k=a-4.6;return {"3 o'clock":[a-3.1,0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-a+2.9]}[d.date]}
+export function datePos(d){let a=d.aperture/2,k=Math.min(a-4.6,DATE_RING);return {"3 o'clock":[Math.min(a-3.1,DATE_RING),0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-Math.min(a-2.9,DATE_RING)]}[d.date]}
 export function subdialsAt(d){let a=d.aperture/2,R=a*.2;return d.subdials==='None'?[]:d.subdials==='Small seconds'?[[0,-a*.47,a*.23]]:[[a*.47,0,R],[0,-a*.47,R],[-a*.47,0,R]]}
 export const skipMarker=(d,i)=>d.date==="3 o'clock"&&i===3||d.date==="6 o'clock"&&i===6
 
@@ -49,7 +51,7 @@ export function markers(kit){
   else{box(x,y,face+.21,1.46*s,3.02*s,.42,trim,.1).rotation.z=-u;box(x,y,face+.42,1.1*s,2.66*s,.12,lume,.05).rotation.z=-u}
  }
 }
-function handOutline(style,h,wide,f,b){
+export function handOutline(style,h,wide,f,b){
  let j=wide*f/2,tip=h-b*.4
  if(style==='Baton')return [[-j,b],[j,b],[j,h-(b>0?.7:0)],[-j,h-(b>0?.7:0)]]
  if(style==='Dauphine'){let s=h*.2;return b>0?[[0,s*.6],[j*1.3,s+.6],[0,h-2.2],[-j*1.3,s+.6]]:[[0,b*1.6],[j*1.7,s],[0,h],[-j*1.7,s]]}
