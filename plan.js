@@ -1,5 +1,5 @@
 // 2D elevations as SVG markup, in mm with y down. Text from the design is escaped before it reaches the page.
-import {METALS,ROMAN,CROWN,TACHY,spaced,isLight,dialHex,bezelHex,accentHex,printHex,datePos,subdialsAt,skipMarker,pusherAngle} from './watchparts.js'
+import {METALS,ROMAN,CROWN,TACHY,spaced,isLight,dialHex,bezelHex,accentHex,printHex,datePos,secondReach,subdialsAt,skipMarker,pusherAngle} from './watchparts.js'
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
 const C=(x,y,r,f,s='none',w=.1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`
@@ -70,7 +70,7 @@ function hands(d,a,lume,red){
  if(d.subdials==='Small seconds'){let [[x,y,q]]=subdialsAt(d);s+=G(`translate(${x} ${-y}) rotate(${d.second*6})`,R(-.1,-q*.85,.2,q*1.1,red)+C(0,0,.32,H))}
  else{
   subdialsAt(d).forEach(([x,y,q],i)=>s+=G(`translate(${x} ${-y}) rotate(${[52,0,-34][i]})`,R(-.1,-q*.85,.2,q*1.1,H)+C(0,0,.32,H)))
-  if(d.secondHand!=='None')s+=G(`rotate(${d.second*6})`,R(-.085,-13.6,.17,18,red)+(d.secondHand==='Lollipop'?C(0,-11,.68,lume,red,.24):''))}
+  if(d.secondHand!=='None')s+=G(`rotate(${d.second*6}) scale(1 ${secondReach(a)})`,R(-.085,-13.6,.17,18,red)+(d.secondHand==='Lollipop'?C(0,-11,.68,lume,red,.24):''))}
  return s+C(0,0,.83,H)}
 export function front(d,dims){
  let {D,L,W}=d,r=D/2,w=W/2,s=''

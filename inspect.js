@@ -4,16 +4,17 @@ export function inspector({renderer,scene,camera,controls,render,parts}){
  const el=renderer.domElement,ray=new T.Raycaster(),overlay=new T.Group(),marks=new T.Group(),plane=new T.Plane(new T.Vector3(-1,0,0),0)
  const teal=new T.MeshBasicMaterial({color:0x7df0d0,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
  let root,hidden=new Set(),cut=false,measuring=false,points=[],onPick=()=>{},onMeasure=()=>{},timer,down
- scene.add(overlay,marks)
+ scene.add(overlay,marks);renderer.localClippingEnabled=true
  const each=f=>root?.traverse(o=>{if(o.isMesh)f(o)})
  function show(){each(o=>o.visible=!hidden.has(o.userData.group))}
- function sides(){each(o=>{o.material.userData.side??=o.material.side;o.material.side=cut?T.DoubleSide:o.material.userData.side;o.material.needsUpdate=true})}
+ // Planes sit on the materials, not the renderer, so the removed half stops casting shadows too.
+ function sides(){each(o=>{for(let m of [o.material].flat()){m.userData.side??=m.side;m.side=cut?T.DoubleSide:m.userData.side;m.clippingPlanes=cut?[plane]:null;m.clipShadows=true;m.needsUpdate=true}})}
  const removed=p=>cut&&plane.distanceToPoint(p)<0
  function hit(e){
   let b=el.getBoundingClientRect();camera.updateMatrixWorld();root.updateMatrixWorld(true)
   ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera)
   // Glass is see-through, so clicks pass to the part behind it.
-  return ray.intersectObject(root,true).find(h=>h.object.visible&&!(h.object.material.transparent&&h.object.material.opacity<.5)&&!removed(h.point))
+  return ray.intersectObject(root,true).find(h=>h.object.visible&&(h.object.userData.solid||!h.object.material.transparent)&&!removed(h.point))
  }
  function clear(){clearTimeout(timer);overlay.clear();render()}
  function highlight(group){
@@ -50,7 +51,7 @@ export function inspector({renderer,scene,camera,controls,render,parts}){
   moved(){overlay.clear();if(points.length){drop();onMeasure(null)}},
   hide(names){hidden=new Set(names);show();clear()},
   // x is the last visible position from the crown side, in mm. null closes the watch.
-  cutaway(x){let was=cut;cut=x!==null;plane.constant=x??0;renderer.clippingPlanes=cut?[plane]:[];if(was!==cut)sides();render()},
+  cutaway(x){let was=cut;cut=x!==null;plane.constant=x??0;if(was!==cut)sides();render()},
   measure(on){measuring=on;drop();render()},
   on(pick,measure){onPick=pick;onMeasure=measure}
  }

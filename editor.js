@@ -19,7 +19,7 @@ function complete(x){return x&&typeof x==='object'&&!Array.isArray(x)&&'D' in x?
 const shown={
  bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
  dialColor:d=>d.dial==='Custom',dateDay:d=>d.date!=='None',magnifier:d=>d.date!=='None',accentColor:d=>d.accent==='Custom',gmtHour:d=>d.gmtHand==='On',
- secondHand:d=>d.subdials!=='Small seconds',strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band),backText:d=>d.back==='Solid'}
+ secondHand:d=>d.subdials!=='Small seconds',strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
 const kind=k=>{let [,t,a]=F[k];return typeof t==='number'?'number':a?.type||'choice'}
 
 function select(g,flash=true){
@@ -116,7 +116,7 @@ function listDiff(){
 }
 click('keep',async()=>{
  let name=$('versionName').value.trim()||'Version '+(versions.length+1),thumb=''
- try{if(active){let i=new Image(),c=document.createElement('canvas');i.src=viewer().shot();await i.decode();c.width=c.height=96;let s=Math.min(i.width,i.height),g=c.getContext('2d');g.fillStyle='#2c3842';g.fillRect(0,0,96,96);g.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);thumb=c.toDataURL('image/jpeg',.8)}}catch{}
+ try{if(active){let i=new Image(),c=document.createElement('canvas');i.src=viewer().thumb();await i.decode();c.width=c.height=96;let s=Math.min(i.width,i.height),g=c.getContext('2d');g.fillStyle='#2c3842';g.fillRect(0,0,96,96);g.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);thumb=c.toDataURL('image/jpeg',.8)}}catch{}
  versions=[{name,d:{...d},thumb},...versions].slice(0,60);$('versionName').value='';keepVersions()})
 listVersions()
 
