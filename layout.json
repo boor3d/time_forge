@@ -9,7 +9,7 @@
 "sections": {
 "Size": ["D", "L", "H", "lugDrop", "crownD", "crownL", "aperture", "markerSize", "W", "taper", "wrist"],
 "Style": ["bezelType", "crystal", "magnifier", "marker", "hands", "band", "back", "rotor"],
-"Material and colour": ["caseMetal", "caseFinish", "bezel", "bezelColor", "bezelColor2", "dial", "dialColor", "dialFinish", "lumeColor", "handMetal", "strapColor", "stitchColor"],
+"Material and colour": ["caseMetal", "caseFinish", "bezel", "bezelColor", "bezelColor2", "dial", "dialColor", "dialFinish", "lumeColor", "handMetal", "rotorMetal", "strapColor", "stitchColor"],
 "Position and controls": ["crownAt", "guards", "pushers"],
 "Hand proportions": ["hourLen", "minLen", "handW"],
 "Seconds and GMT hands": ["secondHand", "accent", "accentColor", "gmtHand"],

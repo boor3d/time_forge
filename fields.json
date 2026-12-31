@@ -51,6 +51,8 @@
 "stitchColor":["Stitch or stripe","#c9b48a",{"type":"color"}],
 "taper":["Taper mm",3,0,5,0.5],
 "wrist":["Wrist size mm",175,150,210,5],
+"rotor":["Rotor","Openworked","Openworked","Solid","None"],
+"rotorMetal":["Rotor metal","Gold","Gold","Steel","Black"],
 "back":["Caseback","Exhibition","Exhibition","Solid"],
  "backText": ["Caseback ring", "BP–01 · AUTOMATIC", {"type": "text", "max": 40}],
  "backCenter": ["Caseback centre (solid back)", "", {"type": "text", "max": 28}],

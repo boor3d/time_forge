@@ -33,22 +33,13 @@ export function knurl(R,depth,teeth,h,bevel=.3,sharp=1){
   if(j){const p=j*N+i,q=j*N+(i+1)%N;idx.push(p-N,q-N,p,p,q-N,q)}}})
  return geometry(pos,idx)}
 
-export function extrude(shape,h,b=.03,crease=.55){
- const g=new T.ExtrudeGeometry(shape,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:3,curveSegments:32});g.translate(0,0,b)
- const c=toCreasedNormals(g,crease);if(c!==g)g.dispose();return c}
+export function extrude(shape,h,b=.03,crease=.55,curveSegments=32){
+ const g=new T.ExtrudeGeometry(shape,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:3,curveSegments});g.translate(0,0,b)
+ const c=toCreasedNormals(g,crease);if(c!==g)g.dispose()
+ // Flat faces stay perfectly flat. Smoothing them into the bevel would show their triangles.
+ const n=c.attributes.normal,p=c.attributes.position;for(const {start,count,materialIndex} of c.groups)if(materialIndex===0)for(let i=start;i<start+count;i++)n.setXYZ(i,0,0,p.getZ(i)>h/2?1:-1)
+ return c}
 export function outline(points){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
-
-// Spoked train wheel with individual teeth, all one solid.
-export function gear(R,teeth,h,spokes=5){
- const tip=R+.17,root=R-.2,s=new T.Shape(),p=pi/teeth
- for(let i=0;i<teeth;i++)for(const [r,o] of [[root,-.62],[R,-.42],[tip,-.16],[tip,.16],[R,.42],[root,.62]]){
-  const a=(2*i+o)*p;s[i||o>-.62||r!==root?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a))}
- s.closePath()
- const out=R-.72,hub=Math.max(.75,R*.24),t=.17
- for(let i=0;i<spokes;i++){
-  const a=i/spokes*tau,b=(i+1)/spokes*tau,o=Math.asin(t/out),q=Math.asin(t/hub),hole=new T.Path()
-  hole.absarc(0,0,out,a+o,b-o,false);hole.absarc(0,0,hub,b-q,a+q,true);hole.closePath();s.holes.push(hole)}
- return extrude(s,h,.035,.4)}
 
 // Skin a list of cross sections. Bands between neighbouring corners stay crisp across and smooth along.
 // Each section is {y, ring:[[x,z],...]} with the ring counter-clockwise seen with x right and z up.

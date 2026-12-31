@@ -3,8 +3,10 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {studioRenderer} from './render.js'
-import {revolve,tube,extrude,outline,gear,loft,brush,punch} from './shapes.js'
+import {revolve,tube,knurl,extrude,outline,loft,brush,punch} from './shapes.js'
 import * as W from './watchparts.js'
+import {movement,seat} from './movement.js'
+import {angles} from './caliber.js'
 import {strap,wristPath} from './bracelet.js'
 import {engrave} from './engraving.js'
 import {inspector} from './inspect.js'
@@ -16,7 +18,7 @@ controls.minDistance=35;controls.maxDistance=310;controls.enablePan=true;control
 controls.addEventListener('change',render)
 new ResizeObserver(resize).observe(panel)
 let night=false
-let root,prev,parts,split=0,short=false,forced=false,design
+let root,prev,parts,split=0,short=false,forced=false,design,calibre=null,clock=0
 const tools=inspector({renderer,scene,camera,controls,render,parts:()=>parts})
 function texture(fn,N=1536){
  let c=document.createElement('canvas');c.width=c.height=N;let g=c.getContext('2d');g.translate(N/2,N/2);g.scale(N/2,N/2);fn(g)
@@ -24,21 +26,18 @@ function texture(fn,N=1536){
 // Printed artwork is redrawn only when something on it changes, which keeps the sliders responsive.
 const art=new Map();let used=new Set()
 const printed=(id,on,fn,N)=>{const key=id+JSON.stringify(on);used.add(key);if(!art.has(key)){const t=texture(fn,N);keep.add(t);art.set(key,t)}return art.get(key)}
+// Shapes that take a while to cut, kept the same way until something they depend on changes.
+const forge=new Map(),forgedNow=new Set(),forged=(id,on,fn)=>{const key=id+JSON.stringify(on);used.add(key);if(!forge.has(key)){const g=fn();forgedNow.add(g);forge.set(key,g)}return forge.get(key)}
 // Surface textures that never change with the design. They are drawn once and survive rebuilds.
 const keep=new Set(),shelf=new Map(),data=t=>{t.colorSpace=T.NoColorSpace;return t}
 const surface=(fn,N)=>{const t=texture(fn,N);t.wrapS=t.wrapT=T.RepeatWrapping;keep.add(t);return t}
 // The same for watchparts.js, drawn on first use. These hold surface relief, not colour.
 const fixed=(id,fn,N)=>{if(!shelf.has(id))shelf.set(id,data(surface(fn,N)));return shelf.get(id)}
 const grain=surface(g=>{g.fillStyle='#e9e9e9';g.fillRect(-1,-1,2,2);for(let i=0;i<2600;i++){let k=205+Math.random()*50;g.fillStyle='rgba('+k+','+k+','+k+',.55)';g.fillRect(Math.random()*2-1,-1,.0015+Math.random()*.004,2)}},1024)
-const perlage=surface(g=>{g.fillStyle='#c4c5c6';g.fillRect(-1,-1,2,2);const n=18,s=2/n
- for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++){const x=-1+(i+.5)*s,y=-1+(j+.5)*s,c=g.createConicGradient(.6,x,y)
-  for(const [k,v] of [[0,'#dddedf'],[.14,'#bfc1c2'],[.36,'#c6c7c8'],[.5,'#e6e7e8'],[.66,'#bdbfc0'],[.88,'#cacbcc'],[1,'#dddedf']])c.addColorStop(k,v)
-  g.fillStyle=c;g.beginPath();g.arc(x,y,s*.68,0,tau);g.fill();g.strokeStyle='#5b5e6138';g.lineWidth=.002;for(let k=1;k<6;k++){g.beginPath();g.arc(x,y,s*.68*k/5,0,tau);g.stroke()}}},1024)
-const stripes=surface(g=>{for(let i=0;i<8;i++){const x=-1+i/4,c=g.createLinearGradient(x,0,x+.25,0);c.addColorStop(0,'#8b8d8f');c.addColorStop(.5,'#eceded');c.addColorStop(.94,'#b4b6b8');c.addColorStop(1,'#77797b');g.fillStyle=c;g.fillRect(x,-1,.252,2)}},512)
 const speckle=surface(g=>{g.fillStyle='#f4f4f4';g.fillRect(-1,-1,2,2);for(let i=0;i<9000;i++){const k=215+Math.random()*40;g.fillStyle='rgb('+k+','+k+','+k+')';g.fillRect(Math.random()*2-1,Math.random()*2-1,.011,.011)}},512)
 function build(d){
  design=d;let key=JSON.stringify([d,short||forced]);if(key===prev)return;prev=key
- if(root){scene.remove(root);root.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())if(m){if(m.map&&!keep.has(m.map))m.map.dispose();m.dispose()}})}
+ if(root){scene.remove(root);root.traverse(o=>{if(!forgedNow.has(o.geometry))o.geometry?.dispose();for(const m of [o.material].flat())if(m){if(m.map&&!keep.has(m.map))m.map.dispose();m.dispose()}})}
  root=new T.Group();scene.add(root)
  parts=['Case','Bracelet','Dial','Bezel','Sapphire','Exhibition'].map(name=>{let p=new T.Group();p.name=name;root.add(p);return p})
  let p=parts[0],group='Case'
@@ -48,13 +47,12 @@ function build(d){
  const metal=mat(satin,1,rm),mirror=mat(shine,1,rp),flank=mat(satin,1,rf),brushed=mat(satin,1,rb,plain?{map:grain,anisotropy:.8}:{}),turned=mat(satin,1,rt,plain?{anisotropy:.7}:{})
  const steel=mat(0xcacac9,1,.2),chrome=mat(0xdcdcdc,1,.07),steelTurned=mat(0xcfcfce,1,.27,{anisotropy:.7}),trim=mat(W.METALS[d.handMetal][1],1,.07),dark=mat(0x0b0c0e,.4,.5),rubber=mat(d.strapColor,0,.72)
  const lume=mat(d.lumeColor,0,.78,{map:speckle,emissive:W.isLight(d.lumeColor)?0x35ff9c:0,emissiveIntensity:night?.95:0}),red=mat(W.accentHex(d),0,.3,{clearcoat:1,clearcoatRoughness:.06})
- const gold=mat(0xe0ab5e,1,.24),ruby=mat(0xa3062f,0,.06,{clearcoat:1}),blued=mat(0x3558c4,1,.16)
  // Sapphire adds its reflection over the dial instead of tinting it. The faint blue is anti-reflective coating.
  const glass=mat(0x000000,0,.02,{transparent:true,opacity:.015,depthWrite:false,ior:1.77,specularIntensity:.32,specularColor:0xb9c8ff,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor})
  const edge=mat(0xe4edf2,.1,.06,{transparent:true,opacity:.4,depthWrite:false,specularIntensity:1})
  let serial=0
  // Parts that move together share a named group turning about the watch axis, so the watch can run.
- function turning(name,draw){let q=p;p=new T.Group();p.name=name;p.userData.turns=name;q.add(p);draw();p=q}
+ function turning(name,draw,x=0,y=0){let q=p;p=new T.Group();p.name=name;p.userData.turns=name;p.position.set(x,y,0);q.add(p);draw();p=q}
  function mesh(geo,m,x=0,y=0,z=0){
  if([m].flat().includes(brushed)&&!geo.attributes.tangent)geo=brush(geo.clone(),[0,1,0],(serial++*.377)%1)
  let o=new T.Mesh(geo,m);o.name=o.userData.group=group;p.add(o);o.position.set(x,y,z);o.castShadow=o.receiveShadow=!m.transparent;return o}
@@ -74,13 +72,13 @@ function build(d){
  rig.reach(kit.short?50:Math.hypot(34,wristPath(d).depth+6))
  // Case middle, with lugs that leave it on a tangent, drop toward the wrist and carry a polished chamfer.
  const low=base-5.2-Math.max(0,(H-12.5)*.55);lathe([[13.2,low],[rc,low],[rc,base-.3],[13.2,base-.3]],flank,.3);ring(r-1,13.2,base-.05,.6,dark)
- group='Back';lathe([[13,-top+.1],[r-2.6,-top+.1],[r-1.5,-top+1.1],[r-.95,low+.2],[13,low+.2]],turned,.22).geometry=brush(p.children.at(-1).geometry,'round');group='Case'
+ group='Back';mesh(knurl(r-1.02,.3,72,1.5,.3,1.2),mirror,0,0,-top+2.05);lathe([[13,-top+.1],[r-2.6,-top+.1],[r-1.5,-top+1.1],[r-.95,low+.2],[13,low+.2]],turned,.22).geometry=brush(p.children.at(-1).geometry,'round');group='Case'
  const tipX=w+3.05,tipY=L/2,reach=Math.hypot(tipX,tipY),lean=Math.atan2(tipY,tipX)-Math.acos(rc/reach),bendX=rc*Math.cos(lean),bendY=rc*Math.sin(lean)
  // Distance from the centre line to the side of the case at height y, lugs included. Side engraving follows it.
  const sideX=kit.sideX=y=>y<bendY?Math.sqrt(rc*rc-y*y):bendX+(tipX-bendX)*(y-bendY)/(tipY-bendY)+.35*Math.sin(pi*(y-bendY)/(tipY-bendY))
  function section(y,inset){
  let t=Math.max(0,(y-9)/(tipY-9)),xo=sideX(y)
- let xi=w+.12+inset,zt=base-.5-d.lugDrop*t*t-inset,zb=low-d.lugDrop*.75*t*t+inset,c=.42+.5*t;xo-=inset
+ let xi=Math.max(w+.12,y<13.3?Math.sqrt(13.3*13.3-y*y):0)+inset,zt=base-.5-d.lugDrop*t*t-inset,zb=low-d.lugDrop*.75*t*t+inset,c=.42+.5*t;xo-=inset
  return {y,ring:[[xi,zb+.25],[xi+.25,zb],[xo-.35,zb],[xo,zb+.35],[xo,zt-c],[xo-c,zt],[xi+.16,zt],[xi,zt-.16]]}}
  const stations=[];for(let i=0;i<=26;i++)stations.push(section(4+(tipY-4.45)*i/26,0));for(let i=1;i<=5;i++){let u=i*pi/10;stations.push(section(tipY-.45+.45*Math.sin(u),.45*(1-Math.cos(u))))}
  for(let i of [-1,1])for(let j of [-1,1])loft(stations,[i,j]).forEach((g,k)=>mesh(g,k===5?brushed:k===4?mirror:flank))
@@ -105,37 +103,24 @@ function build(d){
  p=parts[5]
  if(d.back==='Solid'){group='Back';W.solidBack(kit)}
  else{
- group='Movement'
- const plateBack=mat(0xb9b8b5,1,.32,{map:perlage}),geneva=mat(0xd2d1ce,1,.27,{map:stripes})
- const back=m=>{let g=m.geometry,q=g.attributes.position,t=g.attributes.uv,s=m.material===plateBack?20:14;for(let i=0;i<q.count;i++)t.setXY(i,(q.getX(i)+q.getY(i)*.35)/s,q.getY(i)/s);return m}
- back(disk(13.6,-top+1.53,.7,plateBack))
- const screw=(x,y,z,R,m=blued,t=x+y)=>{mesh(revolve([[0,-.12],[R*.8,-.12],[R,-.04],[R,.12],[0,.12]],.03,40),m,x,y,z);box(x,y,z-.115,R*1.8,R*.26,.04,dark).rotation.z=t}
- const jewel=(x,y,z)=>{ring(.86,.5,z,.16,gold,.05,x,y);mesh(revolve([[.15,-.07],[.5,-.05],[.5,.06],[.15,.06]],.03,40),ruby,x,y,z);disk(.15,z+.01,.12,chrome,x,y)}
- for(let [x,y,R,n] of [[4,3,5,d.barrel],[-4,5,3.1,d.center],[-7,-.35,2.65,d.third],[-2,-3.7,3,d.fourth]]){
- let z=-top+.68;mesh(gear(R,n,.26,R>4?6:5),gold,x,y,z);disk(.62,z+.05,.7,chrome,x,y)}
- // Balance with its hairspring and timing screws.
- {let [x,y,z]=[5,-5,-top+.86];ring(3.2,2.72,z,.34,gold,.06,x,y);for(let i=0;i<2;i++)box(x,y,z,5.6,.36,.2,gold,.05).rotation.z=.5+i*pi/2
- for(let i=0;i<12;i++){let u=(i+.5)*pi/6;disk(.2,z,.42,gold,x+3.3*Math.cos(u),y+3.3*Math.sin(u))}
- let coil=[];for(let i=0;i<=360;i++){let u=i*.105,R=.5+i*.0042;coil.push(new T.Vector3(R*Math.cos(u),R*Math.sin(u),0))}
- mesh(new T.TubeGeometry(new T.CatmullRomCurve3(coil),900,.028,5),blued,x,y,z-.22);disk(.5,z,.7,chrome,x,y)}
- // Bridges reach from each pivot to the rim under the retaining ring.
- for(let [x,y,ex,ey] of [[4,3,1.6,11],[-4,5,-3.2,11.2],[-7,-.35,-11.6,-.9],[-2,-3.7,-3.6,-11.2],[5,-5,9.4,-7.4]]){
- let h=Math.hypot(ex-x,ey-y),s=new T.Shape(),A=1.2,B=2.1;s.absarc(0,0,A,pi*.94,tau+pi*.06,false);s.bezierCurveTo(A*.9,h*.45,B,h*.5,B,h);s.lineTo(-B,h);s.bezierCurveTo(-B,h*.5,-A*.9,h*.45,A*Math.cos(pi*.94),A*Math.sin(pi*.94))
- let m=mesh(extrude(s,.36,.09),[geneva,chrome],x,y,-top+.27);m.rotation.z=Math.atan2(-(ex-x),ey-y);back(m);jewel(x,y,-top+.25)
- let q=Math.min(1-1.6/h,8.6/Math.hypot(ex,ey));screw(x+(ex-x)*q*.86,y+(ey-y)*q*.86,-top+.26,.52)}
- group='Back'
- const rim=ring(12.95,10.45,-top+.35,.44,steelTurned,.1);rim.geometry=brush(rim.geometry,'round')
- ring(10.6,10.15,-top+.27,.36,chrome,.1)
- for(let i=0;i<8;i++){let u=i*pi/4+.2;screw(11.7*Math.cos(u),11.7*Math.sin(u),-top+.12,.5,steel,i*1.3)}
+ group='Movement';p=new T.Group();p.rotation.y=pi;p.position.z=seat(top);parts[5].add(p)
+ calibre=movement({...kit,forged,chrome,steel})
+ p=parts[5];group='Back'
+ // Display back: sapphire in a polished frame, and a sloping flange that leads down to the movement.
+ const low2=Math.min(seat(top)-1.3,-top+1.6)
+ mesh(revolve([[12.35,-top+.5],[13.1,-top+.3],[13.1,low2],[12.95,low2]],.03,192),steelTurned).geometry.computeVertexNormals()
+ ring(13.15,12.3,-top+.3,.46,chrome,.12)
  }
  group='Back'
  const rO=r-2.8,engraving=printed('back',[rO,d.backText,d.caseMetal,d.back,d.engraveFont,d.engraveFill,d.engraveSize],g=>W.backArt(g,d,rO),2048)
  group='Engraving';mesh(new T.RingGeometry(13.1,rO,192),mat(0xffffff,.3,.6,{map:engraving,transparent:true,depthWrite:false}),0,0,-top+.085).rotation.y=pi;group='Back'
- if(d.back!=='Solid'){let window2=circle(10.6,-top+.06,glass);window2.rotation.y=pi;window2.renderOrder=5}
+ if(d.back!=='Solid'){let window2=circle(12.3,-top+.16,glass);window2.rotation.y=pi;window2.renderOrder=5}
  p=parts[0];group='Engraving';engrave(kit)
  tools.refresh(root)
 
  for(const [k,t] of art)if(!used.has(k)){t.dispose();keep.delete(t);art.delete(k)}
+ for(const [k,g] of forge)if(!used.has(k)){g.dispose();forgedNow.delete(g);forge.delete(k)}
+ pose()
  used=new Set();explode(split)
 }
 function explode(t){split=t;parts.forEach((p,i)=>p.position.z=[0,0,8,14,20,-12][i]*t);tools.moved();render()}
@@ -146,6 +131,16 @@ function view(name){
  if(design)build(design)
  const all=name==='Bracelet',far=all?wristPath(design).depth*1.42+118:134
  controls.target.set(0,0,all?-wristPath(design).depth/2+2:0);camera.position.set(...pos).normalize().multiplyScalar(Math.max(far,far*.866/camera.aspect)).add(controls.target);controls.update();render()}
+// Puts every moving part where it is after the watch has run for clock seconds. The hands turn the other way
+// round, because the calibre is described from the back.
+function pose(){
+ if(!root)return
+ const at=clock?angles(design,clock,calibre||undefined):null,hands={hour:1,minute:1,second:1}
+ root.traverse(o=>{
+  const k=o.userData.turns;if(k)o.rotation.z=!at?0:k==='gmt'?-at.hour/2:hands[k]?-at[k]:at[k]??0
+  // The hairspring is fixed at its outer end and wound from the inside.
+  if(o.userData.spring){const g=o.geometry,{rest,along}=g.userData,q=g.attributes.position,b=at?at.balance:0;for(let i=0;i<along.length;i++){const w=-b*along[i],c=Math.cos(w),s=Math.sin(w),x=rest[3*i],y=rest[3*i+1];q.setXY(i,x*c-y*s,x*s+y*c)}q.needsUpdate=true}})}
+function run(on){let last=0;rig.play(on&&(now=>{clock+=last?Math.min(.1,(now-last)/1000):0;last=now;pose()}))}
 // Lights out: only the luminous paint and a trace of ambient light remain.
 function dark(on){night=on;rig.dim(on);root?.traverse(o=>{for(const m of [o.material].flat())if(m?.emissive?.getHex())m.emissiveIntensity=on?.95:0});render()}
 // Full bracelet, or only the first links so the watch head stands alone.
@@ -197,5 +192,5 @@ function revisit({eye,target}){controls.target.copy(target);camera.position.copy
 async function export3d(){
  let obj=root.clone(),skip=[];obj.traverse(o=>{if(o.userData.viewOnly)skip.push(o)});for(const o of skip)o.removeFromParent();obj.scale.setScalar(.001)
  let data=await new GLTFExporter().parseAsync(obj,{binary:true});return new Blob([data],{type:'model/gltf-binary'})}
-return {...tools,pick,locate,revisit,onrender:rig.onrender,build,view,band,night:dark,explode,resize,export3d,shot:()=>{tools.clear();return rig.shot()},thumb:()=>renderer.domElement.toDataURL('image/png'),light:t=>rig.turn(t*rad),progress:rig.progress}}
+return {...tools,pick,locate,revisit,onrender:rig.onrender,build,view,band,run,night:dark,explode,resize,export3d,shot:()=>{tools.clear();return rig.shot()},thumb:()=>renderer.domElement.toDataURL('image/png'),light:t=>rig.turn(t*rad),progress:rig.progress}}
 window.makeStudio=studio;window.Watch=W;window.WatchPlan=Plan

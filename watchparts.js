@@ -102,7 +102,8 @@ export function hands(kit){
  else disk(.78,face+1.38,.4,trim)
  for(let [i,[x,y,R]] of subdialsAt(d).entries()){
   let q=d.subdials==='Small seconds'?u:[0,0,-d.second*6*rad][i],m=d.subdials==='Small seconds'?red:trim
-  box(x-Math.sin(q)*R*.3,y+Math.cos(q)*R*.3,face+.2,.2,R*1.1,.08,m).rotation.z=q;disk(.32,face+.22,.16,m,x,y)}
+  let draw=()=>{box(-Math.sin(q)*R*.3,Math.cos(q)*R*.3,face+.2,.2,R*1.1,.08,m).rotation.z=q;disk(.32,face+.22,.16,m)}
+  if(d.subdials==='Small seconds'||i===2)kit.turning('second',draw,x,y);else kit.turning('rest',draw,x,y)}
  mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+1.62)
 }
 // Snailed floor a little below the dial, with a polished chamfer round the edge.
