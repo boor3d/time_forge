@@ -1,6 +1,6 @@
 // Draw a box on the watch and open a chat that can only edit the parts inside it.
 {
-const parts=[...new Set(Object.values(GROUPS))],stageNow=()=>active?$('viewport'):$('art')
+const parts=['Case','Bezel','Crystal','Dial','Markers','Hands','Crown','Strap','Movement'],stageNow=()=>active?$('viewport'):$('art')
 const svgns='http://www.w3.org/2000/svg',overlay=document.createElementNS(svgns,'svg')
 overlay.id='areas';document.querySelector('article').append(overlay)
 let picking=false,drag=null,areaCount=0
@@ -98,10 +98,10 @@ function renderChats(){
  let a=chat.area;$('scope').hidden=!a
  $('q').placeholder=a?'What should change in this area?':'Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged.'
  if(!a)return
- $('partList').replaceChildren(...parts.map(g=>{let b=document.createElement('button'),on=a.groups.includes(g);b.textContent=g;b.className=on?'on':'';b.disabled=busy;b.setAttribute('aria-pressed',on);b.onclick=()=>{a.groups=on?a.groups.filter(x=>x!==g):[...a.groups,g];discard();renderChats()};return b}))
+ $('partList').replaceChildren(...parts.map(g=>{let b=document.createElement('button'),on=a.groups.includes(g);b.textContent=g;b.className=on?'on':'';b.disabled=!!waiting;b.setAttribute('aria-pressed',on);b.onclick=()=>{a.groups=on?a.groups.filter(x=>x!==g):[...a.groups,g];discard();renderChats()};return b}))
  let names=areaFields(a).map(k=>F[k][0])
  $('scopeText').textContent=names.length?'This chat can only change: '+names.join(', ')+'.':'Nothing in this area has an editable setting. Select another part to include it.'
- $('removeArea').disabled=busy
+ $('removeArea').disabled=!!waiting
 }
 click('pickArea',()=>setPicking(!picking));click('addArea',()=>setPicking(!picking))
 click('removeArea',()=>{let c=chat;chats.splice(chats.indexOf(c),1);openChat(chats[0])})

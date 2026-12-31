@@ -5,7 +5,7 @@
 #viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}
 #viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
 #thread{max-height:260px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}#thread div{padding:9px 12px;background:#222d36;border-radius:8px;margin-bottom:9px}#thread strong{color:#9ce4ce;font-size:12px;display:block}#thread div.me{background:#25413e}
-#chats,#partList{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}#chats button,#partList button{padding:4px 9px;font-size:12px}#partList button:not(.on){color:#9baeb9}#scope{border-left:2px solid #9ce4ce;padding-left:12px;margin:12px 0}#scope .hint{margin:0 0 8px}
+#chats,#partList{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}#chats{display:contents}#addArea,#chats button,#partList button{padding:4px 9px;font-size:12px}#partList button:not(.on){color:#9baeb9}#scope{border-left:2px solid #9ce4ce;padding-left:12px;margin:12px 0}#scope .hint{margin:0 0 8px}
 #pickArea{margin-left:auto;white-space:nowrap}#areas{position:absolute;height:auto;pointer-events:none;overflow:hidden;border-radius:12px;cursor:inherit}#areas.picking{pointer-events:auto;cursor:crosshair;background:#0c121633}#areas polygon{fill:none;stroke:#b8c7cd;stroke-width:1.5;stroke-dasharray:5 4}#areas .on polygon{stroke:#9ce4ce;stroke-width:2;stroke-dasharray:none;fill:#9ce4ce14}#areas .away{opacity:.25}#areas .draft{fill:#9ce4ce22;stroke:#9ce4ce;stroke-width:2}#areas .tag{pointer-events:auto;cursor:pointer}#areas .tag rect{fill:#b8c7cd}#areas .on .tag rect{fill:#9ce4ce}#areas .tag text{font:600 12px Arial;fill:#10211c}
 </style>
 <header><b>◈ ATELIER</b><small>BP–01 / AUTOMATIC &nbsp; 02.0</small><button id=undo>Undo</button><button id=reset>Reset</button><button id=open>Open</button><input type=file hidden id=file accept=".json"><button id=save class=primary>Save design</button></header>
@@ -16,7 +16,7 @@
 <aside><h3>01 / DESIGN</h3><div class=row><button id=deep>Blackwater</button><button id=ice>Polar</button><button id=ocean>Atlantic</button></div>
 <div id=params></div><div id=stats></div>
 <h3>02 / DESIGN CHAT · CODEX &nbsp; <span id=connection></span></h3>
-<div class=row><div id=chats></div><button id=addArea>+ Area chat</button></div>
+<div class=row style="margin-bottom:12px"><div id=chats></div><button id=addArea>+ Area chat</button></div>
 <div id=scope hidden><p class=hint id=scopeText></p><div id=partList></div><button id=removeArea>Remove area</button></div>
 <div id=thread role=log aria-live=polite></div>
 <textarea id=q maxlength=1200 rows=3 placeholder="Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged."></textarea>
@@ -25,15 +25,15 @@
 <details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. Codex receives your prompt, the last 12 chat entries and current parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
 <script>
 const F=__FIELDS__,GROUPS=__GROUPS__,template=__SCAD__,token='__TOKEN__',local=token!=='offline'&&location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
-let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,rev=0,busy=false
+let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,waiting=null
 // One entry per chat: the whole watch first, then one for each selected area.
 const newChat=area=>{let c={area,turns:[],log:[],pending:null,note:''};chats.push(c);return c},chats=[];let chat=newChat(null)
 function valid(x){return x&&keys.length===Object.keys(x).length&&keys.every(k=>{let [n,t,a,b,c]=F[k],v=x[k];return typeof t==='string'?F[k].slice(2).includes(v):typeof v==='number'&&v>=a&&v<=b&&Math.abs(v/c-Math.round(v/c))<1e-6})}
-function discard(c=chat){c.pending=null;c.note='';if(c===chat){$('review').hidden=true;$('note').textContent=''}}
-function change(x,save=true){if(!valid(x))return $('msg').textContent='Check parameter bounds';if(save)hist.push(d);rev++;discard();d=x;controls();draw()}
+function discard(c=chat){c.pending=null;c.note=waiting===c?'Waiting for Codex…':'';if(c===chat){$('review').hidden=true;$('note').textContent=c.note}}
+function change(x,save=true){if(!valid(x))return $('msg').textContent='Check parameter bounds';if(save)hist.push(d);discard();d=x;controls();draw()}
 function controls(){
 $('params').innerHTML=keys.slice(...(mode===3?[10]:[0,10])).map(k=>{let [n,t,a,b,c]=F[k];let at=' min="'+a+'" max="'+b+'" step="'+c+'" value="'+d[k]+'"';return '<label>'+n+(typeof t==='string'?'<select id="p'+k+'">'+F[k].slice(2).map(y=>'<option '+(y===d[k]?'selected':'')+'>'+y+'</option>').join('')+'</select>':'<input aria-label="'+n+'" id="r'+k+'" type=range '+at+'><input id="p'+k+'" type=number '+at+'>')+'</label>'}).join('')
-for(let k of keys){let p=$('p'+k),r=$('r'+k);if(!p)continue;p.onchange=()=>{change({...d,[k]:r?+p.value:p.value});if(!valid({...d,[k]:r?+p.value:p.value}))controls()};if(r){let old;r.oninput=()=>{if(!old)old=d;d={...d,[k]:+r.value};p.value=r.value;discard();rev++;draw()};r.onchange=()=>{if(old)hist.push(old);old=null}}}}
+for(let k of keys){let p=$('p'+k),r=$('r'+k);if(!p)continue;p.onchange=()=>{change({...d,[k]:r?+p.value:p.value});if(!valid({...d,[k]:r?+p.value:p.value}))controls()};if(r){let old;r.oninput=()=>{if(!old)old=d;d={...d,[k]:+r.value};p.value=r.value;discard();draw()};r.onchange=()=>{if(old)hist.push(old);old=null}}}}
 const C=(x,y,r,f,s='none',w=.1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>',R=(x,y,w,h,f,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>',G=(t,s)=>'<g transform="'+t+'">'+s+'</g>',T=(x,y,t,z=1.3,c='#99daca')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+z+'" font-family="Arial" fill="'+c+'">'+t+'</text>',A=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),M='url(#steel)',ink='#10161c',white='#fff9df',line=(x,y,u,v)=>'<path stroke="#77c1ae" stroke-width=".08" fill="none" d="M'+x+' '+y+'L'+u+' '+v+'"/>'
 function draw(){if(window.sync3)window.sync3()
 queueMicrotask(()=>window.placeAreas?.())
@@ -81,47 +81,51 @@ click('svg',()=>{let x=$('art').cloneNode(true);x.removeAttribute('id');x.remove
 click('scad',()=>download('case.scad',template.replace(/(D|L|W|H|aperture)=[0-9.]+;/g,(_,k)=>k+'='+d[k]+';')))
 async function post(path,data={}){
  if(!local)throw Error('Launch studio.py on a computer to connect.')
- let r=await fetch('/'+path,{method:'POST',headers:{'X-Studio':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ let r=await fetch('/'+path,{method:'POST',headers:{'X-Studio':token,'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>{throw Error('Time Forge is no longer running. Save your design, then reopen TimeForge.cmd and choose 1.')})
  if(r.ok&&path==='stl')return await r.blob()
  let x=await r.json();if(!r.ok)throw Error(x.error);return x
 }
 click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
 click('check',async()=>{try{$('connection').textContent=(await post('status')).status}catch(e){$('note').textContent=e.message}})
-function row(who,text){
+function addRow({who,text,failed}){
  const row=document.createElement('div'),tag=document.createElement('strong')
- tag.textContent=who;row.append(tag,document.createTextNode(text))
- if(who==='You')row.className='me'
- $('thread').append(row);$('thread').scrollTop=$('thread').scrollHeight
+ tag.textContent=who+(failed?' · not answered':'');row.append(tag,document.createTextNode(text))
+ if(who==='You')row.className=failed?'me failed':'me'
+ $('thread').append(row)
 }
+function showLog(){$('thread').replaceChildren();chat.log.forEach(addRow);$('thread').scrollTop=$('thread').scrollHeight}
 function say(who,text,c=chat){
- c.log.push([who,text]);if(c===chat)row(who,text)
+ let entry={who,text};c.log.push(entry);if(c===chat)showLog()
  c.turns.push((who+' - '+text).slice(0,1600))
  if(c.turns.length>12)c.turns.shift()
+ return entry
 }
 function note(text,c=chat){c.note=text;if(c===chat)$('note').textContent=text}
 function selectChat(c){
- chat.draft=$('q').value;chat=c;$('q').value=c.draft||'';$('thread').replaceChildren();c.log.forEach(x=>row(...x))
+ chat.draft=$('q').value;chat=c;$('q').value=c.draft||'';showLog()
  $('review').hidden=!c.pending;$('note').textContent=c.note;window.renderChats?.()
 }
-click('clear',()=>{discard();chat.turns.length=0;chat.log.length=0;$('thread').replaceChildren();$('q').value=''})
+click('clear',()=>{discard();chat.turns.length=0;chat.log.length=0;showLog();$('q').value=''})
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask').click()}}
-function setBusy(on){busy=on;$('ask').disabled=$('clear').disabled=on;window.renderChats?.()}
+function setWaiting(c){waiting=c;$('ask').disabled=$('clear').disabled=!!c;window.renderChats?.()}
 click('ask',async()=>{
- let q=$('q').value.trim();if(!q||busy)return
- let c=chat,sent=d,history=c.turns.slice()
+ let q=$('q').value.trim();if(!q||waiting)return
  if(!local){note('Open TimeForge.cmd and choose 1 to chat.');return}
- discard();say('You',q);$('q').value='';note('Waiting for Codex…');setBusy(true)
+ let c=chat,sent=d,history=c.turns.slice()
+ discard();let entry=say('You',q);$('q').value='';setWaiting(c);note('Waiting for Codex…')
  try{
   let x=await post('ask',{d:sent,q,history,...(c.area&&{area:c.area.groups})})
   if(!valid(x.design))throw Error('Proposal out of range')
-  let diff=keys.filter(k=>sent[k]!==x.design[k])
-  say('Codex',[x.note,...diff.map(k=>F[k][0]+'   '+sent[k]+' → '+x.design[k])].join('\n'),c)
-  // Keep only the proposed changes, so applying them never undoes edits made elsewhere meanwhile.
+  // Hold only what Codex changed, so applying it keeps edits made since, by hand or from another chat.
+  let diff=keys.filter(k=>x.design[k]!==sent[k]&&x.design[k]!==d[k])
+  say('Codex',[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'),c)
   c.pending=diff.length?Object.fromEntries(diff.map(k=>[k,x.design[k]])):null
   if(c===chat)$('review').hidden=!c.pending
   note('',c)
- }catch(e){note(e.message,c);if(c!==chat)c.draft=c.draft||q;else if(!$('q').value)$('q').value=q}
- finally{setBusy(false)}
+ }catch(e){
+  c.turns.splice(0,c.turns.length,...history);entry.failed=true;note(e.message,c)
+  if(c===chat){showLog();if(!$('q').value)$('q').value=q}else c.draft=c.draft||q}
+ finally{setWaiting(null)}
 })
 click('apply',()=>{let p=chat.pending;if(p){change({...d,...p});say('Studio','Applied changes.')}})
 click('reject',()=>{discard();say('Studio','Discarded changes.')})
