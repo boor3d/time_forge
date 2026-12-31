@@ -1,19 +1,28 @@
-import json, os, sys, secrets, shutil, tempfile, subprocess, webbrowser, threading, argparse, math
+import json, re, os, sys, secrets, shutil, tempfile, subprocess, webbrowser, threading, argparse, math
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 root=Path(__file__).resolve().parent
 token=secrets.token_hex(24)
 spec=json.loads((root/'fields.json').read_text(encoding='utf-8'))
+def kind(field):
+ _,x,*a=field
+ return a[0]['type'] if isinstance(a[0],dict) else 'choice' if isinstance(x,str) else 'number'
 def valid(d):
  if not isinstance(d,dict) or d.keys()!=spec.keys():return False
  for k,(_,x,*a) in spec.items():
-  y=d[k]
-  if isinstance(x,str):
+  y=d[k];t=kind(spec[k])
+  if t=='color':
+   if not isinstance(y,str) or not re.fullmatch('#[0-9a-fA-F]{6}',y):return False
+  elif t=='text':
+   if not isinstance(y,str) or len(y)>a[0]['max'] or re.search(r'[\x00-\x1f\x7f]',y):return False
+  elif t=='choice':
    if y not in a:return False
   elif type(y) not in (float,int) or not a[0]<=y<=a[1] or abs(round(y/a[2])*a[2]-y)>1e-7:return False
  return True
+def scad_values(d):
+ return {**{k:d[k] for k in ['D','L','W','H','aperture','crownD','crownL']},'crownA':{"3 o'clock":0,"4 o'clock":-30,"9 o'clock":180}[d['crownAt']],'guards':int(d['guards']=='On'),'pushers':int(d['pushers']=='On')}
 def page():
- return (root/'ui.html').read_text(encoding='utf-8').replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
+ return (root/'ui.html').read_text(encoding='utf-8').replace('__EDITOR__',(root/'editor.js').read_text(encoding='utf-8')).replace('__GROUPS__',(root/'groups.json').read_text(encoding='utf-8')).replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
 def run(args,**kw):
  env={k:v for k,v in os.environ.items() if k not in ['OPENAI_API_KEY','CODEX_API_KEY','OPENAI_BASE_URL']}
  return subprocess.run(args,env=env,text=True,encoding='utf8',errors='replace',capture_output=True,timeout=150,**kw)
@@ -23,12 +32,12 @@ def status():
  return 'ChatGPT' if not r.returncode and 'using chatgpt' in (r.stdout+r.stderr).lower() else 'Run codex login with ChatGPT'
 def propose(d,q,history):
  if status()!='ChatGPT':raise ValueError('Sign in with codex login using ChatGPT first.')
- props={k:({'type':'string','enum':a} if isinstance(x,str) else {'type':'number'}) for k,(_,x,*a) in spec.items()}
+ props={k:({'type':'string','enum':a} if kind(spec[k])=='choice' else {'type':'number' if kind(spec[k])=='number' else 'string'}) for k,(_,x,*a) in spec.items()}
  def obj(p):return dict(type='object',properties=p,required=list(p),additionalProperties=False)
  schema=obj({'design':obj(props),'note':{'type':'string'}})
  with tempfile.TemporaryDirectory() as tmp:
   p=Path(tmp);(p/'schema.json').write_text(json.dumps(schema))
-  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps(dict(fields=spec,history=history,current=d,request=q))
+  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step or a type. Colors are #rrggbb. Text has a maximum length. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps(dict(fields=spec,history=history,current=d,request=q))
   r=run([cli,'exec','--ignore-user-config','--ephemeral','--sandbox','read-only','--skip-git-repo-check','-c','features.shell_tool=false','--output-schema','schema.json','-o','answer.json','-'],cwd=tmp,input=prompt)
   if r.returncode:raise ValueError('Codex failed. Check CLI version, network and usage limits. '+next((l[:160] for l in r.stderr.splitlines() if 'error:' in l.lower()),''))
   result=json.loads((p/'answer.json').read_text(encoding='utf-8'))
@@ -56,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
     if not tool:raise ValueError('Install OpenSCAD on PATH or export SCAD and open it manually.')
     with tempfile.TemporaryDirectory() as tmp:
      args=[tool,'-o','fit.stl']
-     for k in ['D','L','W','H','aperture']:args+=['-D',k+'='+str(x['d'][k])]
+     for k,v in scad_values(x['d']).items():args+=['-D',k+'='+str(v)]
      r=run(args+[str(root/'case.scad')],cwd=tmp)
      if r.returncode:raise ValueError('OpenSCAD render failed')
      return self.reply((Path(tmp)/'fit.stl').read_bytes(),'model/stl')
@@ -70,7 +79,11 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('--codex',default='codex');parser.add_argument('--no-browser',action='store_true');a=parser.parse_args()
  cli=shutil.which(a.codex)
- server=ThreadingHTTPServer(('127.0.0.1',0),Handler);host='127.0.0.1:'+str(server.server_port);url='http://'+host
+ class Server(ThreadingHTTPServer):allow_reuse_address=os.name!='nt'
+ # A steady port keeps saved versions and autosave between launches. Any free port works if it is taken.
+ try:server=Server(('127.0.0.1',8737),Handler)
+ except OSError:server=Server(('127.0.0.1',0),Handler)
+ host='127.0.0.1:'+str(server.server_port);url='http://'+host
  print(url,flush=True)
  if not a.no_browser:webbrowser.open(url)
  try:server.serve_forever()

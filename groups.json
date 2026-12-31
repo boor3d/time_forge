@@ -1,0 +1,12 @@
+{
+"Case":["D","L","H","W","lugDrop","caseMetal","caseFinish"],
+"Crown":["crownAt","crownD","crownL","guards","pushers"],
+"Bezel":["bezelType","bezel","bezelColor","bezelColor2"],
+"Crystal":["aperture","crystal","magnifier"],
+"Dial":["dial","dialColor","dialFinish","track","brandText","line1","line2","printTone","date","dateDay","subdials"],
+"Markers":["marker","markerSize","lumeColor"],
+"Hands":["hands","handMetal","hourLen","minLen","handW","secondHand","accent","accentColor","gmtHand","gmtHour","hour","minute","second"],
+"Strap":["band","strapColor","stitchColor","taper"],
+"Back":["back","backText"],
+"Movement":["barrel","centerPin","center","thirdPin","third","fourthPin","fourth","escapePin","turns"]
+}
