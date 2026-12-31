@@ -54,7 +54,7 @@ export function face(d){
  let at=datePos(d);if(at)s+=R(at[0]-1.3,-at[1]-1,2.6,2,'#f6f4ec',.1,`stroke="${H}" stroke-width=".16"`)+T(at[0],-at[1]+.62,d.dateDay,1.7,'#14171b','font-weight="bold"')
  let l1=spaced(d.line1),l2=spaced(d.line2)
  s+=T(0,-(low?.43:.39)*a,d.brandText,fitted(d.brandText,.155*a,.86*a),ink,'font-weight="bold" style="font-family:Georgia,serif"')
- s+=T(0,(low?-.335:.438)*a,l1,fitted(l1,(low?.052:.066)*a,(low?.6:.9)*a),'#ed5037','font-weight="bold"')+T(0,(low?-.255:.532)*a,l2,fitted(l2,(low?.045:.055)*a,(low?.5:.9)*a),ink)
+ s+=T(0,(low?-.335:.438)*a,l1,fitted(l1,(low?.052:.066)*a,(low?.6:.9)*a),d.line1Color,'font-weight="bold"')+T(0,(low?-.255:.532)*a,l2,fitted(l2,(low?.045:.055)*a,(low?.5:.9)*a),ink)
  return s+hands(d,a,lume,red)}
 function hands(d,a,lume,red){
  let s='',shape=(h,w,b,f)=>{let j=w*f/2
@@ -77,7 +77,7 @@ export function front(d,dims){
  for(let j of [-1,1])s+=G('scale(1 '+j+')',strap(d))
  for(let i of [-1,1])for(let j of [-1,1])s+=G(`scale(${i} ${j})`,P(`M${w} 10L${r-2.25} 8L${w+3.5} ${L/2}H${w}Z`,M))
  s+=G(`rotate(${-CROWN[d.crownAt]})`,crown(d))+bezel(d)+face(d)
- if(dims)s+=line(-25,-L/2,-25,L/2)+T(-28,0,L)+T(0,-27,'Ø '+D+' mm')
+ if(dims)s+=line(-25,-L/2,-25,L/2)+T(-28,0,L)+T(21,-27,'Ø '+D+' mm')
  return s}
 export function dial(d,dims){let a=d.aperture/2;return face(d)+(dims?line(-25,-a,-25,a)+T(-28,0,d.aperture)+T(0,20,'Ø '+d.aperture+' mm'):'')}
 export function section(d,dims){

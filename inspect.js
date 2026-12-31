@@ -8,11 +8,12 @@ export function inspector({renderer,scene,camera,controls,render,parts}){
  const each=f=>root?.traverse(o=>{if(o.isMesh)f(o)})
  function show(){each(o=>o.visible=!hidden.has(o.userData.group))}
  function sides(){each(o=>{o.material.userData.side??=o.material.side;o.material.side=cut?T.DoubleSide:o.material.userData.side;o.material.needsUpdate=true})}
+ const removed=p=>cut&&plane.distanceToPoint(p)<0
  function hit(e){
   let b=el.getBoundingClientRect();camera.updateMatrixWorld();root.updateMatrixWorld(true)
   ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera)
   // Glass is see-through, so clicks pass to the part behind it.
-  return ray.intersectObject(root,true).find(h=>h.object.visible&&!(h.object.material.transparent&&h.object.material.opacity<.5)&&!(cut&&plane.distanceToPoint(h.point)<0))
+  return ray.intersectObject(root,true).find(h=>h.object.visible&&!(h.object.material.transparent&&h.object.material.opacity<.5)&&!removed(h.point))
  }
  function clear(){clearTimeout(timer);overlay.clear();render()}
  function highlight(group){
@@ -44,7 +45,7 @@ export function inspector({renderer,scene,camera,controls,render,parts}){
   let h=hit(e);if(h)onPick(h.object.userData.group)
  })
  return {
-  clear,highlight,
+  clear,highlight,removed,
   refresh(r){root=r;clearTimeout(timer);overlay.clear();drop();show();if(cut)sides()},
   moved(){overlay.clear();if(points.length){drop();onMeasure(null)}},
   hide(names){hidden=new Set(names);show();clear()},

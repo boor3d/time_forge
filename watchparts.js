@@ -107,7 +107,7 @@ export function dialArt(g,d){
  let put=(text,font,size,y,room)=>{if(!text)return;g.font=font(size);let w=g.measureText(text).width;if(w>room)g.font=font(size*room/w);g.fillText(text,0,y)}
  put(d.brandText,s=>'bold '+s+'px Georgia',.155,low?-.43:-.39,.86)
  put(spaced(d.line2),s=>s+'px Arial',low?.045:.055,low?-.255:.532,low?.5:.9)
- g.fillStyle='#ed5037';put(spaced(d.line1),s=>'bold '+s+'px Arial',low?.052:.066,low?-.335:.438,low?.6:.9)
+ g.fillStyle=d.line1Color;put(spaced(d.line1),s=>'bold '+s+'px Arial',low?.052:.066,low?-.335:.438,low?.6:.9)
 }
 // Bezel insert artwork. Canvas spans the insert, inner = inner / outer radius.
 export function bezelArt(g,d,inner){
@@ -185,7 +185,7 @@ export function strap(kit){
  if(band==='NATO'){
   let map=texture(g=>{g.fillStyle=d.strapColor;g.fillRect(-1,-1,2,2);g.fillStyle=d.stitchColor;g.fillRect(-.42,-1,.24,2);g.fillRect(.18,-1,.24,2);g.fillStyle='#0002';for(let i=0;i<160;i++)g.fillRect(-1,i/80-1,2,.005)},1024)
   cloth=mat(0xffffff,.02,.85,{map})
-  box(0,0,-top-.75,W-.4,d.L-6,1.1,mat(d.strapColor,.02,.85),.3)}
+  box(0,0,-top-.75,W-.4,d.L-6,1.1,cloth,.3)}
  for(let j of [-1,1]){
   if(band==='Rubber'){
    sweep(kit,j,slab(-2,1.99,.49),rubber)

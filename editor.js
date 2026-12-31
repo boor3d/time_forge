@@ -1,5 +1,6 @@
 // Editing panel and tools: part groups, undo and redo, saved versions, autosave, design checks, 3D picking.
-const groups=__GROUPS__,PARTS=Object.keys(groups).filter(g=>g!=='Movement'),HISTORY=100
+const groups={},HISTORY=100;for(let k in GROUPS)(groups[GROUPS[k]]??=[]).push(k)
+const PARTS=Object.keys(groups)
 const store={get(k,f){try{return JSON.parse(localStorage.getItem('timeforge.'+k))??f}catch{return f}},set(k,v){try{localStorage.setItem('timeforge.'+k,JSON.stringify(v));return true}catch{return false}}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const viewer=()=>typeof v3==='undefined'?null:v3
@@ -42,7 +43,7 @@ function controls(){
  for(let k of groups[group]){
   let p=$('p'+k),r=$('r'+k),old;if(!p)continue
   p.onchange=()=>{let from=old||d,x={...d,[k]:r?+p.value:p.value};old=null;if(!valid(x)){controls();return $('msg').textContent='Check parameter bounds'}d=from;change(x)}
-  let live=el=>()=>{old??=d;let v=r?+el.value:el.value;if(!valid({...d,[k]:v}))return;d=settle({...d,[k]:v})[0];if(r){p.value=d[k];r.value=d[k]}discard();rev++;draw()}
+  let live=el=>()=>{old??=d;let v=r?+el.value:el.value;if(!valid({...d,[k]:v}))return;d=settle({...d,[k]:v})[0];if(r){p.value=d[k];r.value=d[k]}discard();draw()}
   if(r){r.oninput=live(r);r.onchange=()=>p.onchange()}
   else if(kind(k)==='color')p.oninput=live(p)}
  if(focus&&focus!==document.activeElement?.id)$(focus)?.focus()

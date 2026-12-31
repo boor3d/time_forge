@@ -24,6 +24,7 @@
 "track":["Minute track","Ticks","Ticks","Railroad","None"],
 "brandText":["Brand","BP",{"type":"text","max":14}],
 "line1":["Line 1","AUTOMATIC",{"type":"text","max":18}],
+"line1Color":["Line 1 colour","#ed5037",{"type":"color"}],
 "line2":["Line 2","BALTIMORE",{"type":"text","max":18}],
 "printTone":["Print colour","Auto","Auto","White","Black","Gold"],
 "date":["Date window","None","None","3 o'clock","4:30","6 o'clock"],
