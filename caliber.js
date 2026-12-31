@@ -42,7 +42,7 @@ export function caliber(d){
  const pair=(w,p)=>{const [id,arbor,z,h0,h1]=w,[id2,arbor2,z2,k0,k1]=p,m=2*gap(A[arbor],A[arbor2])/(z+z2)
   const a=add(id,arbor,z<20?'pinion':'wheel',h0,h1,{module:m,teeth:z,mate:z2}),b=add(id2,arbor2,z2<20?'pinion':'wheel',k0,k1,{module:m,teeth:z2,mate:z});a.mesh=id2;b.mesh=id;return [a,b]}
  pair(['barrel','barrel',d.barrel,.55,.8],['centrePinion','centre',d.centerPin,.45,.9])
- const pinTip=parts[1].tip,drum=Math.min(4.5,DIST.barrel-pinTip-.12)
+ const pinTip=parts[1].tip,rim=parts[0],drum=Math.min(4.5,DIST.barrel-pinTip-.12,rim.radius-1.3*rim.module-.05)
  add('drum','barrel','plain',-.55,.85,{radius:drum})
  pair(['centreWheel','centre',d.center,1,1.15],['thirdPinion','third',d.thirdPin,.95,1.2])
  pair(['thirdWheel','third',d.third,1.3,1.43],['fourthPinion','fourth',d.fourthPin,1.23,1.5])

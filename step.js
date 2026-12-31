@@ -70,12 +70,19 @@ export function writer(name='assembly',stamp='2026-01-01T00:00:00'){
   return F}
  // An outline extruded from z0 to z1 whose middle is turned: the open (r,z) profile runs from the top face,
  // over any neck, and down through the bore to the bottom face.
- function flanged(nm,outer,z0,z1,p){
+ function flanged(nm,outer,z0,z1,p,pockets=[]){
   const S=segs(p),P=[p.start,...S.map(s=>s.to)],V=P.map(q=>vert([q[0],0,q[1]])),C=P.map((q,i)=>edge(V[i],V[i],add(`CIRCLE('',${ax([0,0,q[1]],[0,0,1],[1,0,0])},${n(q[0])})`)))
   if(Math.abs(p.start[1]-z1)>E||Math.abs(P.at(-1)[1]-z0)>E)throw Error(nm+': profile must run from the top face to the bottom face')
   const F=turned(S,V,C)
-  extrude(nm,outer,[],z0,z1,{F,top:oe(C[0],false),bottom:oe(C.at(-1),true)})
-  return {nm,item:solid(nm,F),volume:area(outer)*(z1-z0)+volRevolve(p)}}
+  extrude(nm,outer,[],z0,z1,{F,top:oe(C[0],false),bottom:oe(C.at(-1),true),pockets})
+  return {nm,item:solid(nm,F),volume:area(outer)*(z1-z0)+volRevolve(p)-pockets.reduce((v,q)=>v+Math.PI*q.r*q.r*q.depth,0)}}
+ // A flat-bottomed round hole drilled square into a flat side whose outward normal is o. Adds its walls and returns the opening.
+ function pocket(q,o,F){
+  const deep=q.at.map((v,i)=>v-o[i]*q.depth),rim=c=>[c[0],c[1],c[2]+q.r],A=vert(rim(q.at)),B=vert(rim(deep)),ring=(v,c)=>edge(v,v,add(`CIRCLE('',${ax(c,o,[0,0,1])},${n(q.r)})`))
+  const open=ring(A,q.at),end=ring(B,deep),seam=edge(B,A,line(rim(deep),rim(q.at)))
+  F.push(face([loop([oe(open,true),oe(seam,false),oe(end,false),oe(seam,true)],true)],add(`CYLINDRICAL_SURFACE('',${ax(deep,o,[0,0,1])},${n(q.r)})`),false),
+   face([loop([oe(end,true)],true)],add(`PLANE('',${ax(deep,o,[0,0,1])})`),true))
+  return loop([oe(open,false)],false)}
  // outer counter-clockwise, holes clockwise, extruded from z0 to z1.
  function extrude(nm,outer,holes,z0,z1,bore){
   const F=bore?bore.F:[],top=[],bot=[]
@@ -85,7 +92,9 @@ export function writer(name='assembly',stamp='2026-01-01T00:00:00'){
    const lo=S.map((s,i)=>edge(A[i],A[(i+1)%N],curve(s,z0))),hi=S.map((s,i)=>edge(B[i],B[(i+1)%N],curve(s,z1)))
    S.forEach((s,i)=>{const j=(i+1)%N,d=[s.to[0]-s.from[0],s.to[1]-s.from[1],0],l=Math.hypot(...d)
     const surf=s.c?`CYLINDRICAL_SURFACE('',${ax([...s.c,z0],[0,0,1],[1,0,0])},${n(H(s.from,s.c))})`:s.b?`SURFACE_OF_LINEAR_EXTRUSION('',${curve(s,z0)},${add(`VECTOR('',${dir([0,0,1])},1.)`)})`:`PLANE('',${ax([...s.from,z0],[d[1]/l,-d[0]/l,0],[d[0]/l,d[1]/l,0])})`
-    F.push(face([loop([oe(lo[i],true),oe(up[j],true),oe(hi[i],false),oe(up[i],false)],true)],add(surf),s.c?s.ccw:true))})
+    const bounds=[loop([oe(lo[i],true),oe(up[j],true),oe(hi[i],false),oe(up[i],false)],true)]
+    if(!s.c&&!s.b)for(const q of bore?.pockets||[])if(Math.abs((q.at[0]-s.from[0])*d[1]-(q.at[1]-s.from[1])*d[0])<1e-6*l&&(q.at[0]-s.from[0])*d[0]+(q.at[1]-s.from[1])*d[1]>0&&(q.at[0]-s.to[0])*d[0]+(q.at[1]-s.to[1])*d[1]<0)bounds.push(pocket(q,[d[1]/l,-d[0]/l,0],F))
+    F.push(face(bounds,add(surf),s.c?s.ccw:true))})
    top.push(loop(hi.map(e=>oe(e,true)),!w));bot.push(loop([...lo].reverse().map(e=>oe(e,false)),!w))})
   if(bore){top.push(loop([bore.top],false));bot.push(loop([bore.bottom],false))}
   F.push(face(top,add(`PLANE('',${ax([0,0,z1],[0,0,1],[1,0,0])})`),true),face(bot,add(`PLANE('',${ax([0,0,z0],[0,0,-1],[1,0,0])})`),true))

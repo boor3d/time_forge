@@ -7,7 +7,7 @@
 "Inside": ["Movement"]
 },
 "sections": {
-"Size": ["D", "L", "H", "lugDrop", "crownD", "crownL", "aperture", "markerSize", "W", "taper"],
+"Size": ["D", "L", "H", "lugDrop", "crownD", "crownL", "aperture", "crystalT", "backT", "markerSize", "W", "taper"],
 "Style": ["bezelType", "crystal", "magnifier", "marker", "hands", "band", "back"],
 "Material and colour": ["caseMetal", "caseFinish", "bezel", "bezelColor", "bezelColor2", "dial", "dialColor", "dialFinish", "lumeColor", "handMetal", "strapColor", "stitchColor"],
 "Position and controls": ["crownAt", "guards", "pushers"],
@@ -19,6 +19,8 @@
 "Lettering": ["engraveFont", "engraveFill", "engraveSize"],
 "Time shown in the picture": ["hour", "minute", "second", "gmtHour"],
 "Gear teeth": ["barrel", "centerPin", "center", "thirdPin", "third", "fourthPin", "fourth", "escapePin"],
-"Winding": ["turns"]
+"Water resistance": ["depth"],
+"Winding": ["turns"],
+"Balance": ["amplitude", "balanceI", "lift"]
 }
 }

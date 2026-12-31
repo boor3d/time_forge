@@ -6,7 +6,7 @@ const named=(list,v)=>{let f=list.find(x=>x.toLowerCase()===String(v).trim().toL
 const several=v=>String(v).split(',').filter(x=>x.trim()).map(x=>named(PARTS,x))
 const hide=list=>{hiddenParts=new Set(list);applyHidden()}
 const views={Studio:'Studio',Front:'Front',Crown:'Crown',"9 o'clock side":null,Back:'Back',Exploded:'Layers'},drawings=['Front','Dial','Section','Gears']
-const exports={'3D model GLB':'glb','Picture PNG':'shot','Drawing SVG':'svg','Case SCAD':'scad','Fit STL':'stl','Design file JSON':'save'}
+const exports={'3D model GLB':'glb','Picture PNG':'shot','Drawing SVG':'svg','STEP assembly for a manufacturer':'step','Part drawings':'sheets','Parts list CSV':'bom','Case SCAD':'scad','Fit STL':'stl','Design file JSON':'save'}
 const version=v=>versions.find(x=>x.name===named(versions.map(x=>x.name),v))
 // `design` tools return a new design for the person to review. The others act straight away and are all harmless to repeat or reverse.
 const TOOLS={

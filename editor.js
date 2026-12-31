@@ -10,7 +10,7 @@ let group='Case',hiddenParts=new Set(),redos=[],compare=null
 function settle(x){
  let y={...x},notes=[],cap=(k,v,why)=>{let [n,,lo,hi,c]=F[k];v=Math.min(hi,Math.max(lo,v));y[k]=+v.toFixed(2);notes.push(n+' held at '+y[k]+' mm: '+why)}
  if(y.aperture>y.D-6+1e-9)cap('aperture',y.D-6,'the bezel needs a 3 mm rim')
- if(y.L<y.D+5-1e-9)cap('L',y.D+5,'the lugs must clear the case')
+ if(y.L<y.D+6.5-1e-9)cap('L',y.D+6.5,'the spring bars must clear the case')
  let widest=Math.floor((y.D-14)*2)/2;if(y.W>widest)cap('W',widest,'the lugs must stay on the case')
  return [y,notes]
 }
@@ -83,26 +83,31 @@ function contrast(a,b){let [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);re
 function checks(){
  let out=[],add=(g,t)=>out.push([g,t]),a=d.aperture/2,W=window.Watch
  if(d.minLen<=d.hourLen+5)add('Hands','The hour and minute hands are nearly the same length, so the time is hard to read.')
- if(a*d.minLen/100>a-.8)add('Hands','The minute hand is within 0.4 mm of the dial ring.')
+ if(d.minLen>95.5)add('Hands','The minute hand reaches past the minute track. Aim for 92 to 95%.')
+ if(d.minLen<88&&d.track!=='None')add('Hands','The minute hand stops short of the minute track. Aim for 92 to 95%.')
  if(W&&contrast(d.lumeColor,W.dialHex(d))<2.5)add('Markers','The markers and hands have low contrast against this dial.')
  if(d.bezelType==='GMT'&&d.gmtHand==='Off')add('Hands','A GMT bezel needs a GMT hand to read the second time zone.')
  if(d.gmtHand==='On'&&d.bezelType!=='GMT')add('Bezel','The GMT hand has no 24-hour scale. Use the GMT bezel.')
  if(d.subdials==='Chronograph'&&d.pushers==='Off')add('Crown','A chronograph needs pushers to start and reset it.')
- if(d.subdials==='Chronograph'&&d.date==='4:30')add('Dial','The date window sits very close to two sub-dials.')
+ if(d.subdials==='Chronograph'&&d.date==="3 o'clock"||d.subdials!=='None'&&d.date==="6 o'clock")add('Dial','The date window overlaps a sub-dial. Move the date to 4:30.')
  if(d.subdials==='None'&&d.pushers==='On')add('Dial','The pushers have no chronograph sub-dials to control.')
  if(d.L>54||d.L-d.D>10)add('Case','The lugs reach '+((d.L-d.D)/2).toFixed(1)+' mm past the case, which wears large.')
- let fourth=d.center/d.thirdPin*d.third/d.fourthPin/60,escape=fourth*d.fourth/d.escapePin
- if(Math.abs(fourth-1)+Math.abs(escape-16)>1e-6)add('Movement','The gear ratios do not give a 4 Hz movement.')
- if(Math.abs((d.center+d.thirdPin)*.09-(d.third+d.fourthPin)*.085)>1e-6)add('Movement','The coaxial centre distances differ, so centre seconds will not line up.')
+ if(window.WatchBuild)out.push(...WatchBuild.checks(d))
  return out
 }
 function gears(){
- let fourth=d.center/d.thirdPin*d.third/d.fourthPin/60,escape=fourth*d.fourth/d.escapePin
- return [['Seconds hand',fourth.toFixed(3)+' rpm (target 1)'],['Beat rate',(escape*1800).toFixed(0)+' per hour (target 28800)'],['Ideal running time',(d.turns*d.barrel/d.centerPin).toFixed(1)+' hours']]
+ if(!window.WatchBuild)return []
+ let f=WatchBuild.performance(d)
+ return [['Seconds hand',f.seconds.toFixed(3)+' rpm (target 1)'],['Beat rate',f.vph.toFixed(0)+' per hour, '+f.hz.toFixed(1)+' Hz'],['Power reserve',Math.min(f.geared,f.energy).toFixed(0)+' hours (estimate)'],['Mainspring',f.strip.toFixed(3)+' mm thick, '+f.torque.toFixed(1)+' N·mm'],['Hairspring stiffness',(f.stiffness*1e7).toFixed(2)+' × 10⁻⁷ N·m']]
+}
+function build(){
+ if(!window.WatchBuild)return []
+ let s=WatchBuild.stack(d)
+ return [['Crystal needed for '+d.depth+' m',WatchBuild.crystalNeed(d).toFixed(2)+' mm'],['Space behind the rotor',s.room.toFixed(2)+' mm'],['Watch head weight','about '+WatchBuild.headMass(d).toFixed(0)+' g, without plates and bridges']]
 }
 function report(){
  let list=checks(),lines=l=>l.map(([n,v])=>n+': '+v).join('\n')
- $('stats').textContent=lines([['Case',d.D+' × '+d.H+' mm'],['Lug to lug',d.L+' mm'],['Rim around the crystal',((d.D-d.aperture)/2).toFixed(2)+' mm'],['Strap',d.W+' mm'],...gears()])
+ $('stats').textContent=lines([['Case',d.D+' × '+d.H+' mm'],['Lug to lug',d.L+' mm'],['Rim around the crystal',((d.D-d.aperture)/2).toFixed(2)+' mm'],['Strap',d.W+' mm'],...build(),...gears()])
  $('checkCount').hidden=!list.length;$('checkCount').textContent=list.length
  $('partNotes').innerHTML=list.filter(([g])=>g===group).map(([,t])=>'<p>'+t+'</p>').join('')+(group==='Movement'?'<p class=hint style="white-space:pre-line">'+lines(gears())+'</p>':'')
  $('checks').innerHTML='<strong>'+(list.length?list.length+' design check'+(list.length>1?'s':'')+' to look at':'All checks passed')+'</strong>'+list.map(([g,t])=>'<button data-g="'+g+'">'+g+': '+t+'</button>').join('')
@@ -110,7 +115,7 @@ function report(){
  markPreset()
 }
 
-const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay'].includes(k)&&kind(k)!=='text')
+const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','depth','crystalT','backT','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay'].includes(k)&&kind(k)!=='text')
 const PRESETS={
  Blackwater:{band:'Rubber'},
  Polar:{dial:'Frost',marker:'Baton',lumeColor:'#2a333d',handMetal:'Black'},
@@ -174,4 +179,4 @@ function hookViewer(){
  click('measure',()=>{measuring=!measuring;$('measure').className=measuring?'on':'';$('measure').setAttribute('aria-pressed',measuring);v.measure(measuring);$('msg').textContent=measuring?'Click two points on the watch.':''})
  $('cut').oninput=e=>{v.cutaway(+e.target.value?28-e.target.value*.56:null);shownState()}
 }
-const scadValues=d=>({D:d.D,L:d.L,W:d.W,H:d.H,aperture:d.aperture,crownD:d.crownD,crownL:d.crownL,crownA:window.Watch.CROWN[d.crownAt],guards:+(d.guards==='On'),pushers:+(d.pushers==='On')})
+const scadValues=d=>({crownZ:+(d.H-d.crystalT-4.4).toFixed(2),D:d.D,L:d.L,W:d.W,H:d.H,aperture:d.aperture,crownD:d.crownD,crownL:d.crownL,crownA:window.Watch.CROWN[d.crownAt],guards:+(d.guards==='On'),pushers:+(d.pushers==='On')})

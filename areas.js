@@ -11,12 +11,12 @@ function partAt(x,y){
  let {D,L,W,H,aperture,crownD,crownL}=d,turn=Watch.CROWN[d.crownAt],r=D/2,a=aperture/2,w=W/2,R=Math.hypot(x,y),X=Math.abs(x),Y=Math.abs(y)
  if(mode===3)return X<27&&Y<27?'Movement':null
  if(mode===2){
- let side=turn===180?-x:x
- if(side>r&&side<r+crownL&&Math.abs(y-H/2+5)<crownD/2)return 'Crown'
- if(X>r||Y>H/2)return null
- if(X<14.5&&y>H/2-8&&y<H/2-2.5)return 'Movement'
- if(y<-H/2+1.1)return X<a?'Crystal':null
- return y<-H/2+4?'Bezel':'Case'}
+ let side=turn===180?-x:x,s=WatchBuild.stack(d),z=-y
+ if(side>r&&side<r+crownL+.2&&Math.abs(z-s.crownZ)<crownD/2)return 'Crown'
+ if(X>r||z>s.top+1.2||z<-s.top)return null
+ if(z<s.mid[0]&&(X>s.thread||z<s.back))return 'Back'
+ if(X<a)return z>s.under?'Crystal':z>s.face+.5?'Hands':z>s.seat?'Dial':'Movement'
+ return z>s.mid[1]&&X>a+1.2?'Bezel':'Case'}
  if(R<a){
  for(let [deg,len] of [[(d.hour%12+d.minute/60)*30,a*d.hourLen/100],[d.minute*6,a*d.minLen/100],...(d.secondHand==='None'?[]:[[d.second*6,a-1]])]){let t=deg*Math.PI/180,along=x*Math.sin(t)-y*Math.cos(t);if(along>-1&&along<len&&Math.abs(x*Math.cos(t)+y*Math.sin(t))<.7)return 'Hands'}
  return R>a-4.5&&R<a-1.4?'Markers':'Dial'}
