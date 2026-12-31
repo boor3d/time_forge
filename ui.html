@@ -1,37 +1,69 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Atelier / BP–01</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101519;color:#e0e6e8;font:14px/1.5 Arial,sans-serif}header,nav,.row,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:16px 3%;border-bottom:1px solid #33414a}b{letter-spacing:3px}small,footer,.hint{color:#9baeb9;font:12px/1.6 monospace}header small{margin-right:auto}button,input,select,textarea{font:inherit;color:inherit;background:#202a31;border:1px solid #39464f;border-radius:6px;padding:7px 10px;max-width:100%}button,select{cursor:pointer}button:hover,.on{border-color:#86cfbe;color:#a8efdf}.primary{background:#9ce4ce;color:#10211c;font-weight:600}.primary:hover{color:#000}button:disabled{opacity:.5}main{display:grid;grid-template-columns:minmax(0,1fr) 345px}aside{background:#161d22;padding:20px;border-left:1px solid #33414a}article{position:sticky;top:0;align-self:start;padding:18px 3%;background:radial-gradient(#40505c77 1px,transparent 1px) 0 0/20px 20px}nav{justify-content:center}svg{display:block;width:100%;height:clamp(350px,64vh,810px);touch-action:none;cursor:grab}footer{justify-content:space-between;border-top:1px solid #31404b;padding:12px 0}label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}input[type=number],select{width:108px;min-height:34px}input[type=range]{width:32%;accent-color:#96e7ce}h3{font:600 12px monospace;color:#9ce4ce;letter-spacing:2px;margin:12px 0}textarea{width:100%;resize:vertical}details{border-top:1px solid #39464f;margin-top:16px;padding-top:12px}summary{cursor:pointer}#note,#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffcb8e}#stats{padding:9px;background:#0c1216;border-radius:6px;margin:12px 0}#msg{max-width:100%}@media(max-width:820px){main{display:block}article{position:relative}svg{height:48vh}aside{border:none}header small{display:none}}
+*{box-sizing:border-box}body{margin:0;background:#101519;color:#e0e6e8;font:14px/1.5 Arial,sans-serif}header,nav,.row,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:16px 3%;border-bottom:1px solid #33414a}b{letter-spacing:3px}small,footer,.hint{color:#9baeb9;font:12px/1.6 monospace}header small{margin-right:auto}button,input,select,textarea{font:inherit;color:inherit;background:#202a31;border:1px solid #39464f;border-radius:6px;padding:7px 10px;max-width:100%}button,select{cursor:pointer}button:hover,.on{border-color:#86cfbe;color:#a8efdf}.primary{background:#9ce4ce;color:#10211c;font-weight:600}.primary:hover{color:#000}button:disabled{opacity:.5}main{display:grid;grid-template-columns:minmax(0,1fr) 345px}aside{background:#161d22;padding:20px;border-left:1px solid #33414a}article{position:sticky;top:0;align-self:start;padding:18px 3%;background:radial-gradient(#40505c77 1px,transparent 1px) 0 0/20px 20px}svg{display:block;width:100%;height:clamp(350px,64vh,810px);touch-action:none;cursor:grab}footer{justify-content:space-between;border-top:1px solid #31404b;padding:12px 0}label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}input[type=number],select{width:108px;min-height:34px}input[type=range]{width:32%;accent-color:#96e7ce}h3{font:600 12px monospace;color:#9ce4ce;letter-spacing:2px;margin:12px 0}textarea{width:100%;resize:vertical}details{border-top:1px solid #39464f;margin-top:16px;padding-top:12px}summary{cursor:pointer}#note,#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffcb8e}#stats{padding:9px;background:#0c1216;border-radius:6px;margin:12px 0}#msg{max-width:100%}@media(max-width:820px){main{display:block}article{position:relative}svg{height:48vh}aside{border:none}header small{display:none}}
 
 #viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}
-#viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
+#viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
 #thread{max-height:260px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}#thread div{padding:9px 12px;background:#222d36;border-radius:8px;margin-bottom:9px}#thread strong{color:#9ce4ce;font-size:12px;display:block}#thread div.me{background:#25413e}
 #presets button,#groups button,#partTools button{padding:5px 9px;font-size:13px}#groups{gap:5px;margin:12px 0 8px}#groups .off{opacity:.55;text-decoration:line-through}#partTools{margin-bottom:8px}input[type=text]{width:180px;min-height:34px}input[type=color]{width:108px;height:34px;padding:3px}
 #checks{display:grid;gap:6px;margin:0 0 12px;font-size:13px}#checks strong{color:#9ce4ce;font-weight:600}#checks button{text-align:left;font-size:13px;border-color:#7a6238;color:#ffd9a5}
 .version{display:flex;gap:6px;align-items:center;margin:6px 0}.version span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.version img{width:40px;height:40px;border-radius:5px}.version button{padding:4px 7px;font-size:12px}#diff{white-space:pre-wrap;font:12px/1.6 monospace;color:#b9c9d1}
 #chats,#partList{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}#chats{display:contents}#addArea,#chats button,#partList button{padding:4px 9px;font-size:12px}#partList button:not(.on){color:#9baeb9}#scope{border-left:2px solid #9ce4ce;padding-left:12px;margin:12px 0}#scope .hint{margin:0 0 8px}
 #pickArea{margin-left:auto;white-space:nowrap}#areas{position:absolute;height:auto;pointer-events:none;overflow:hidden;border-radius:12px;cursor:inherit}#areas.picking{pointer-events:auto;cursor:crosshair;background:#0c121633}#areas polygon{fill:none;stroke:#b8c7cd;stroke-width:1.5;stroke-dasharray:5 4}#areas .on polygon{stroke:#9ce4ce;stroke-width:2;stroke-dasharray:none;fill:#9ce4ce14}#areas .away{opacity:.25}#areas .draft{fill:#9ce4ce22;stroke:#9ce4ce;stroke-width:2}#areas .tag{pointer-events:auto;cursor:pointer}#areas .tag rect{fill:#b8c7cd}#areas .on .tag rect{fill:#9ce4ce}#areas .tag text{font:600 12px Arial;fill:#10211c}
+ /* Page layout: chat, watch and steps side by side. Each column scrolls on its own. */
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 18px}main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 360px}main.chatting{grid-template-columns:320px minmax(0,1fr) 360px}
+article{position:relative;top:0;align-self:stretch;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 16px}
+article nav{justify-content:flex-start}article>#viewport,article>#art{flex:1;height:auto;min-height:0;margin:0}#bottom{padding:0;border:0}#msg{margin:0;min-height:1.5em}#caption{margin:0}
+.lead{color:#9baeb9;font-size:12px}#drawings{gap:6px;flex-wrap:nowrap;margin-left:8px}
+#studioBar{column-gap:14px}#studioBar .set{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#studioBar label{margin:0}
+aside{padding:0;overflow:auto;min-height:0}#steps{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#161d22;border-bottom:1px solid #33414a}
+#steps button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:12px 4px;white-space:nowrap}#steps button.on{border-color:#9ce4ce}#steps .count{background:#7a6238;color:#ffe6c4;border-radius:9px;padding:1px 6px;font-size:11px;margin-left:5px}
+.step{padding:14px 18px 24px}.step h3,#chatPanel h3{margin:18px 0 8px;letter-spacing:.5px;font:600 13px Arial,sans-serif}.step h3:first-child,#chatPanel h3{margin-top:0}.step .hint{margin:4px 0 10px;font-family:inherit}
+#chatPanel{display:flex;flex-direction:column;min-height:0;overflow:auto;background:#161d22;border-right:1px solid #33414a;padding:14px 16px}#chatPanel #thread{flex:1;min-height:110px;max-height:none}#chatPanel textarea{flex:none}#thread:empty:before{content:'Ask a question, or describe a change. You see each change before it is applied.';color:#9baeb9;font-size:13px}#ask{margin-right:auto}#chatPanel>.row{flex:none}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}#presets button{text-align:left;padding:8px 10px}#presets small{display:block;font-family:inherit;line-height:1.35}
+.family{display:grid;grid-template-columns:46px 1fr;gap:6px;align-items:center;margin:0 0 6px}.family .row{gap:4px}.step #groups button{padding:5px 7px}input[type=range]{padding:0}#groups{display:block;margin:0 0 12px}
+#partHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #33414a;padding-top:12px}#partHead h2{font-size:17px;margin:0 auto 0 0}#partTools{margin:0;gap:5px}#hiddenNote{margin-top:8px}
+#params h4{font:600 12px Arial,sans-serif;color:#9baeb9;margin:16px 0 4px}#params label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#params label:has([type=range]){grid-template-columns:minmax(0,1fr) 92px 78px}#params input[type=range]{width:100%}#params input[type=number]{width:78px}
+#partNotes p:not(.hint){color:#ffd9a5;font-size:13px;margin:10px 0 0}#stats{white-space:pre-line}
+.out{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid #2a363e}.out p{margin:0}.out small{font-family:inherit}#asShown{color:#ffd9a5;font-size:13px}
+@media(max-width:1199px){main.chatting{grid-template-columns:minmax(0,1fr) 360px}main.chatting aside{display:none}main.chatting #chatPanel{order:2;border:0;border-left:1px solid #33414a}}
+@media(max-width:820px){body{height:auto;overflow:visible;display:block}main,main.chatting{display:flex;flex-direction:column}main.chatting aside{display:block}main.chatting #chatPanel{order:1}aside{order:2;overflow:visible}article>#viewport,article>#art{flex:none;height:50vh}#chatPanel #thread{max-height:300px}article nav{flex-wrap:wrap}#pickArea{margin-left:0}}
 </style>
-<header><b>◈ ATELIER</b><small>BP–01 / AUTOMATIC &nbsp; 02.0</small><button id=undo>Undo</button><button id=redo>Redo</button><button id=reset>Reset</button><button id=open>Open</button><input type=file hidden id=file accept=".json"><button id=save class=primary>Save design</button></header>
-<main><article><nav><div id=tabs class=row></div><button id=pickArea>Select area</button></nav><div id=viewport hidden></div><div id=studioBar hidden><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Layers>Explode</button><button id=Bracelet>Bracelet</button><button id=bandLength>Short bracelet</button><label>Light<input id=light type=range min=0 max=360 value=0></label><label>Spread<input type=range id=spread min=0 max=100 value=0></label><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><button id=night aria-pressed=false>Night</button><button id=measure aria-pressed=false>Measure</button><button id=shot>PNG</button><button id=glb>GLB</button></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
-<footer id=bottom><span id=info></span><button id=minus>−</button><button id=fit>Fit</button><button id=plus>+</button><button id=dim>Dimensions</button></footer>
-<div class=row><button id=svg>Drawing SVG</button><button id=scad>Case SCAD</button><button id=stl>Fit STL</button><span id=msg></span></div>
-<p class=hint id=caption></p></article>
-<aside><h3>01 / DESIGN</h3><div class=row id=presets aria-label="Style presets"></div>
-<div class=row id=groups aria-label="Watch parts"></div><div class=row id=partTools></div>
-<div id=params></div><div id=stats></div><div id=checks></div>
-<details id=versions><summary>Saved versions</summary><div class=row style="margin-top:10px"><input type=text id=versionName maxlength=40 placeholder="Version name" aria-label="Version name"><button id=keep>Keep</button></div><div id=versionList></div><div id=diff></div></details>
-<h3>02 / DESIGN CHAT</h3>
+<header><b>◈ ATELIER</b><small>BP–01</small><button id=chatToggle aria-controls=chatPanel>Chat</button><button id=undo>Undo</button><button id=redo>Redo</button><button id=quickSave class=primary title="Keep this design in Saved designs (Ctrl+S)">Save</button></header>
+<main><section id=chatPanel aria-label="Design chat" hidden><h3>Design chat</h3>
 <div class=row style="margin-bottom:12px"><select id=provider aria-label="Chat model"><option value=claude>Claude<option value=codex>Codex</select><span id=connection class=hint></span><button id=connect class=primary hidden></button></div>
 <div class=row style="margin-bottom:12px"><div id=chats></div><button id=addArea>+ Area chat</button></div>
 <div id=scope hidden><p class=hint id=scopeText></p><div id=partList></div><button id=removeArea>Remove area</button></div>
 <div id=thread role=log aria-live=polite></div>
 <textarea id=q maxlength=1200 rows=3 placeholder="Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged."></textarea>
-<button class=primary id=ask>Send</button> <button id=check>Check login</button> <button id=clear>New chat</button><p id=note></p>
+<div class=row style="margin-top:8px"><button class=primary id=ask>Send</button><button id=clear>New chat</button><button id=check>Check login</button></div><p id=note></p>
 <div id=review hidden><button id=apply class=primary>Apply</button> <button id=reject>Discard</button></div>
-<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. The model you pick, Claude or Codex, receives your prompt, the last 12 chat entries and current parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
+<details><summary>Privacy</summary><p class=hint>The model you pick, Claude or Codex, gets your message, the last 12 chat entries and the current settings, only when you send. It uses your own login and plan limits.</p></details></section>
+<article><nav><div id=tabs class=row></div><button id=pickArea>Select area</button></nav><div id=viewport hidden></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
+<div id=studioBar hidden><div class=set><span class=lead>View</span><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Bracelet>Bracelet</button></div><div class=set><span class=lead>Inspect</span><button id=Layers aria-pressed=false>Explode</button><label id=spreadBox hidden>Spread<input type=range id=spread min=0 max=100 value=0></label><button id=measure aria-pressed=false>Measure</button><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><label>Light<input id=light type=range min=0 max=360 value=0></label><button id=bandLength aria-pressed=false title="Show only the first links, so the watch head stands alone">Short bracelet</button><button id=run aria-pressed=false title="Run the movement and the hands">Run</button><button id=night aria-pressed=false title="Lights out, so the lume glows">Night</button></div></div>
+<footer id=bottom><span id=info></span><button id=minus>−</button><button id=fit>Fit</button><button id=plus>+</button><button id=dim>Dimensions</button></footer>
+<div id=msg role=status></div><p class=hint id=caption></p></article>
+<aside><nav id=steps aria-label="Design steps"><button data-step=start>1 Start</button><button data-step=design>2 Design</button><button data-step=check>3 Check<span class=count id=checkCount hidden></span></button><button data-step=export>4 Export</button></nav>
+<section class=step id=step-start><h3>Pick a style</h3><p class=hint>Changes the look only. Your sizes and text stay.</p><div id=presets aria-label="Style presets"></div>
+<h3>Saved designs</h3><p class=hint>Kept in this browser. Compare lists what differs from the current design.</p><div id=versions><div class=row><input type=text id=versionName maxlength=40 placeholder="Name" aria-label="Name for this design"><button id=keep>Save current</button></div><div id=versionList></div><div id=diff></div></div>
+<h3>Other ways to start</h3><div class=row><button id=open>Open design file</button><input type=file hidden id=file accept=".json"><button id=reset>Start over</button></div></section>
+<section class=step id=step-design hidden><p class=hint>Choose a part here or click it on the watch.</p><div id=groups aria-label="Watch parts"></div><div id=partHead><h2 id=partName></h2><div class=row id=partTools></div></div><button id=hiddenNote hidden></button><div id=partNotes></div><div id=params></div></section>
+<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>This is a styling concept. Fit, water resistance, strength, moving clearances and timing need a watchmaker. The movement view shows pitch circles only.</p></section>
+<section class=step id=step-export hidden><h3>Pictures and 3D</h3><p id=asShown hidden></p>
+<div class=out><div><p>Picture</p><small>PNG of the 3D view, clear background</small></div><button id=shot>PNG</button></div>
+<div class=out><div><p>3D model</p><small>GLB for Blender, web viewers and AR</small></div><button id=glb>GLB</button></div>
+<div class=out><div><p>Drawing</p><small>SVG at real size, in mm</small></div><div class=row><select id=drawingPick aria-label="Drawing to export"><option value=0>Front<option value=1>Dial<option value=2>Section<option value=3>Gears</select><button id=svg>SVG</button></div></div>
+<h3>Prototype the fit</h3><p class=hint>A solid case to 3D print and try on. No styling or working parts.</p>
+<div class=out><div><p>Print file</p><small>Needs OpenSCAD on this computer</small></div><button id=stl>STL</button></div>
+<div class=out><div><p>Editable case</p><small>Open it in OpenSCAD</small></div><button id=scad>SCAD</button></div>
+<h3>Design file</h3>
+<div class=out><div><p>Backup or move</p><small>Reopen it from Start on any computer</small></div><button id=save>Download</button></div>
+</section>
+</aside></main>
 <script>__ENGINE__</script>
 <script>
-const F=__FIELDS__,GROUPS=__GROUPS__,template=__SCAD__,token='__TOKEN__',local=token!=='offline'&&location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
+const F=__FIELDS__,GROUPS=__GROUPS__,LAYOUT=__LAYOUT__,template=__SCAD__,token='__TOKEN__',local=token!=='offline'&&location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
 let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,waiting=null
 // One entry per chat: the whole watch first, then one for each selected area.
 const newChat=area=>{let c={area,turns:[],log:[],pending:null,note:''};chats.push(c);return c},chats=[];let chat=newChat(null)
@@ -39,16 +71,15 @@ function valid(x){return x&&keys.length===Object.keys(x).length&&keys.every(k=>{
 function discard(c=chat){c.pending=null;c.note=waiting===c?'Waiting for '+who()+'…':'';if(c===chat){$('review').hidden=true;$('note').textContent=c.note}}
 function change(x,save=true){if(!valid(x))return $('msg').textContent='Check parameter bounds';let [y,notes]=settle(x);if(save){hist.push(d);hist.splice(0,hist.length-HISTORY);redos=[]}discard();d=y;$('msg').textContent=notes.join('. ');controls();draw()}
 const C=(x,y,r,f,s='none',w=.1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>',T=(x,y,t,z=1.3,c='#99daca')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+z+'" font-family="Arial" fill="'+c+'">'+t+'</text>',white='#fff9df',line=(x,y,u,v)=>'<path stroke="#77c1ae" stroke-width=".08" fill="none" d="M'+x+' '+y+'L'+u+' '+v+'"/>'
-function draw(){if(window.sync3)window.sync3()
-queueMicrotask(()=>window.placeAreas?.())
-let {D,L,H,aperture}=d,s=WatchPlan.defs(d)
-let fourth=d.center/d.thirdPin*d.third/d.fourthPin/60,escape=fourth*d.fourth/d.escapePin,res=d.turns*d.barrel/d.centerPin
-$('stats').textContent=mode===3?fourth.toFixed(3)+' rpm seconds • '+(escape*1800).toFixed(0)+' vph • '+res.toFixed(1)+' h ideal'+(Math.abs(fourth-1)+Math.abs(escape-16)<1e-6?' / Ratio match':' / Check ratios'):'Ø '+D+' × '+H+' mm • '+L+' mm span • '+((D-aperture)/2).toFixed(2)+' mm radial rim'
-if(mode===3){
+function artwork(m){
+let s=WatchPlan.defs(d)
+if(m!==3)return s+WatchPlan[['front','dial','section'][m]](d,dims)
 let pairs=[[d.barrel,d.centerPin,.10],[d.center,d.thirdPin,.09],[d.third,d.fourthPin,.085],[d.fourth,d.escapePin,.07]]
 pairs.forEach(([x,y,m],i)=>{let u=i%2?14:-14,v=i<2?-11:12,X=m*x/2,Y=m*y/2;s+=T(u,v-8,['Barrel → Center','Center → Third','Third → Fourth','Fourth → Escape'][i])+C(u-Y,v,X,'#473c29','#e1b46c')+C(u+X,v,Y,'#366058','#8cead7')+line(u-Y,v,u+X,v)+C(u-Y,v,.15,white)+C(u+X,v,.15,white)+T(u,v+8,x+' / '+y+'   ·   '+(X+Y).toFixed(3)+' mm')})
-if(Math.abs((d.center+d.thirdPin)*.09-(d.third+d.fourthPin)*.085)>1e-6)$('stats').textContent+=' • Coaxial center distances differ'
-}else s+=WatchPlan[['front','dial','section'][mode]](d,dims)
+return s}
+function draw(){if(window.sync3)window.sync3()
+queueMicrotask(()=>window.placeAreas?.())
+let s=artwork(mode)
 $('art').innerHTML=s;$('art').setAttribute('viewBox',[-32/zoom+pan[0],-30/zoom+pan[1],64/zoom,60/zoom].join(' '));$('info').textContent=Math.round(zoom*100)+'% / mm · drag to pan'
 edited()
 $('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Envelope section • movement block is a placement study. Crown axis and clearances unresolved.','Separate pitch pairs • assumed modules 0.10 / 0.09 / 0.085 / 0.07 mm. 15 escape teeth, two beats per tooth. No friction or torque model.'][mode]
@@ -57,8 +88,8 @@ $('caption').textContent=['Front elevation • Illustrative lugs and fittings. E
 <script>__EDITOR__</script>
 <script>
 function fit(){pan=[0,0];zoom=1;draw()}
-$('tabs').innerHTML=['Plan','Dial','Section','Movement'].map((x,i)=>'<button id="tab'+i+'">'+x+'</button>').join('')
-for(let i=0;i<4;i++)click('tab'+i,()=>{$('tab'+mode).className='';mode=i;$('tab'+i).className='on';if(i===3)group='Movement';else if(group==='Movement')group='Case';controls();fit()})
+$('tabs').innerHTML='<span class=lead>Drawings</span>'+['Front','Dial','Section','Gears'].map((x,i)=>'<button id="tab'+i+'">'+x+'</button>').join('')
+for(let i=0;i<4;i++)click('tab'+i,()=>{$('tab'+mode).className='';mode=i;$('tab'+i).className='on';if(i===3)group='Movement';controls();fit()})
 $('tab0').click()
 click('fit',fit);click('plus',()=>{zoom=Math.min(8,zoom*1.3);draw()});click('minus',()=>{zoom=Math.max(.5,zoom/1.3);draw()});click('dim',()=>{dims=!dims;draw()})
 let start
@@ -69,7 +100,7 @@ click('reset',()=>{change({...defaults});fit()})
 function download(name,content){let link=document.createElement('a');link.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:'text/plain'}));link.download='BP01-'+name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
 click('save',()=>download('project.json',JSON.stringify(d,null,2)));click('open',()=>$('file').click())
 $('file').onchange=async e=>{try{change(complete(JSON.parse(await e.target.files[0].text())))}catch{$('msg').textContent='Invalid project file'}e.target.value=''}
-click('svg',()=>{let x=$('art').cloneNode(true);x.removeAttribute('id');x.removeAttribute('hidden');x.setAttribute('width','64mm');x.setAttribute('height','60mm');x.setAttribute('viewBox','-32 -30 64 60');download(['front','dial','section','train'][mode]+'.svg',x.outerHTML)})
+click('svg',()=>{let m=+$('drawingPick').value;download(['front','dial','section','train'][m]+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="64mm" height="60mm" viewBox="-32 -30 64 60">'+artwork(m)+'</svg>')})
 click('scad',()=>download('case.scad',Object.entries(scadValues(d)).reduce((t,[k,v])=>t.replace(RegExp('\\b'+k+'=[0-9.-]+;'),k+'='+v+';'),template)))
 async function post(path,data={}){
  if(!local)throw Error('Launch studio.py on a computer to connect.')
@@ -157,24 +188,28 @@ if(local){$('provider').value=localStorage.getItem('chatProvider')||'claude';$('
 
 <script>
 let v3,active=false,frame
-const choose=document.createElement('button');choose.innerText='3D Studio';$('tabs').prepend(choose)
+const choose=document.createElement('button');choose.innerText='3D watch';$('tabs').prepend(choose)
 function toggle(on){
  $('art').toggleAttribute('hidden',on);active=on;choose.className=on?'on':'';for(let id of ['art','bottom'])$(id).hidden=on;for(let id of ['viewport','studioBar'])$(id).hidden=!on
- if(on){$('tab'+mode).className='';if(mode===3)group='Case';mode=0;controls();draw();v3.resize()}
- $('svg').textContent=on?'Plan SVG':'Drawing SVG'
+ if(on){$('tab'+mode).className='';mode=0;controls();draw();v3.resize()}
+ if(!on)$('drawingPick').value=mode
 }
 for(let i=0;i<4;i++)$('tab'+i).addEventListener('click',()=>toggle(false))
 try{
  v3=window.makeStudio();hookViewer()
- window.sync3=()=>{cancelAnimationFrame(frame);if(active)frame=requestAnimationFrame(()=>{if(active){v3.build(d);$('caption').textContent='Click a part to edit it · Drag to orbit · Scroll or pinch to zoom · Right-drag to pan. The back is illustrative. STL exports the fit blank only.'}})}
+ window.sync3=()=>{cancelAnimationFrame(frame);if(active)frame=requestAnimationFrame(()=>{if(active){v3.build(d);$('caption').textContent='Click a part to edit it · Drag to orbit · Scroll or pinch to zoom · Right-drag to pan'}})}
  choose.onclick=()=>toggle(true);toggle(true);v3.build(d)
- const bandLabel=full=>{$('bandLength').textContent=full?'Short bracelet':'Full bracelet'};click('bandLength',()=>bandLabel(v3.band($('bandLength').textContent==='Full bracelet')))
- for(let k of ['Studio','Front','Crown','Back','Layers','Bracelet'])click(k,()=>{if(k==='Bracelet')bandLabel(true);$('spread').value=k==='Layers'?100:0;v3.explode($('spread').value/100);v3.view(k)})
- $('Studio').click();$('spread').oninput=e=>v3.explode(+e.target.value/100);$('light').oninput=e=>v3.light(+e.target.value)
- click('night',()=>{let on=$('night').className!=='on';$('night').className=on?'on':'';$('night').setAttribute('aria-pressed',on);v3.night(on)})
- click('shot',()=>{let a=document.createElement('a');a.href=v3.shot();a.download='BP01.png';a.click()})
- click('glb',async()=>{try{$('msg').textContent='Exporting…';download('study.glb',await v3.export3d());$('msg').textContent='GLB ready'}catch(e){$('msg').textContent=e.message}})
-}catch(e){console.error(e);toggle(false);choose.disabled=true;$('msg').textContent='3D requires WebGL 2. Plan editor available.'}
+ const spread=t=>{$('spread').value=t;$('spreadBox').hidden=!t;$('Layers').className=t?'on':'';$('Layers').setAttribute('aria-pressed',!!t);v3.explode(t/100);shownState()}
+ const press=(id,on)=>{$(id).className=on?'on':'';$(id).setAttribute('aria-pressed',on);shownState()},flip=(id,act)=>click(id,()=>{let on=$(id).className!=='on';act(on);press(id,on)})
+ flip('bandLength',on=>v3.band(!on));flip('night',on=>v3.night(on));flip('run',on=>v3.run(on))
+ for(let k of ['Studio','Front','Crown','Back','Bracelet'])click(k,()=>{spread(0);if(k==='Bracelet')press('bandLength',false);v3.view(k)})
+ click('Layers',()=>{let on=!+$('spread').value;spread(on?100:0);v3.view(on?'Layers':'Studio')})
+ $('Studio').click();$('spread').oninput=e=>{if(+e.target.value)$('spreadBox').hidden=false;v3.explode(+e.target.value/100);shownState()};$('light').oninput=e=>v3.light(+e.target.value)
+ // Exports come from the 3D view, so show it first if a drawing is open.
+ const show3=()=>{if(!active){toggle(true);v3.build(d)}}
+ click('shot',()=>{show3();let a=document.createElement('a');a.href=v3.shot();a.download='BP01.png';a.click()})
+ click('glb',async()=>{try{show3();$('msg').textContent='Exporting…';download('study.glb',await v3.export3d());$('msg').textContent='GLB ready'}catch(e){$('msg').textContent=e.message}})
+}catch(e){console.error(e);toggle(false);for(let b of [choose,$('shot'),$('glb')])b.disabled=true;$('msg').textContent='3D requires WebGL 2. Plan editor available.'}
 </script>
 <script>__ASSISTANT__</script><script>__AREAS__</script><!--The MIT License
 
