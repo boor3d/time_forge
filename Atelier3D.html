@@ -4,6 +4,7 @@
 
 #viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}
 #viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
+#thread{max-height:260px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}#thread div{padding:9px 12px;background:#222d36;border-radius:8px;margin-bottom:9px}#thread strong{color:#9ce4ce;font-size:12px;display:block}#thread div.me{background:#25413e}
 </style>
 <header><b>◈ ATELIER</b><small>BP–01 / AUTOMATIC &nbsp; 02.0</small><button id=undo>Undo</button><button id=reset>Reset</button><button id=open>Open</button><input type=file hidden id=file accept=".json"><button id=save class=primary>Save design</button></header>
 <main><article><nav id=tabs></nav><div id=viewport hidden></div><div id=studioBar hidden><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Layers>Explode</button><label>Light<input id=light type=range min=0 max=360 value=0></label><label>Spread<input type=range id=spread min=0 max=100 value=0></label><button id=shot>PNG</button><button id=glb>GLB</button></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
@@ -12,13 +13,14 @@
 <p class=hint id=caption></p></article>
 <aside><h3>01 / DESIGN</h3><div class=row><button id=deep>Blackwater</button><button id=ice>Polar</button><button id=ocean>Atlantic</button></div>
 <div id=params></div><div id=stats></div>
-<h3>02 / CODEX &nbsp; <span id=connection></span></h3>
+<h3>02 / DESIGN CHAT · CODEX &nbsp; <span id=connection></span></h3>
+<div id=thread role=log aria-live=polite></div>
 <textarea id=q maxlength=1200 rows=3 placeholder="Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged."></textarea>
-<button class=primary id=ask>Propose changes</button> <button id=check>Check CLI</button><p id=note></p>
+<button class=primary id=ask>Send</button> <button id=check>Check login</button> <button id=clear>New chat</button><p id=note></p>
 <div id=review hidden><button id=apply class=primary>Apply</button> <button id=reject>Discard</button></div>
-<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. Codex receives your prompt and parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
+<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. Codex receives your prompt, the last 12 chat entries and current parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
 <script>
-const F={"D": ["Case \u00d8", 40, 39, 41, 0.1], "L": ["Lug span", 46.5, 46, 50, 0.1], "H": ["Height", 12.5, 11, 15, 0.1], "W": ["Strap width", 21, 19, 22, 0.5], "aperture": ["Crystal \u00d8", 31, 29, 33, 0.1], "dial": ["Dial", "Ink", "Ink", "Atlantic", "Frost", "Forest"], "bezel": ["Bezel", "Black", "Black", "Blue", "Burgundy", "Steel"], "band": ["Band", "Steel", "Steel", "Rubber"], "marker": ["Indices", "Round", "Round", "Baton"], "accent": ["Seconds", "Red", "Red", "Ice", "Amber"], "barrel": ["Barrel", 96, 60, 120, 1], "centerPin": ["Center pinion", 12, 8, 18, 1], "center": ["Center", 75, 50, 110, 1], "thirdPin": ["Third pinion", 10, 8, 18, 1], "third": ["Third", 80, 50, 110, 1], "fourthPin": ["Fourth pinion", 10, 8, 18, 1], "fourth": ["Fourth", 128, 80, 144, 1], "escapePin": ["Escape pinion", 8, 6, 16, 1], "turns": ["Drum turns", 9, 4, 12, 0.5]},template="// BP-01 wearable volume study B. Millimetres. Solid dummy only.\n// Print face up. Use temporary straight bars or thread for fit only.\n$fn=112;\nD=40; L=46.5; W=21; H=12.5; bore=1.5; barY=L/2-1.45; aperture=31;\nmodule disc(z,d,h){translate([0,0,z]) cylinder(d=d,h=h);}\ndifference(){\nunion(){\ndisc(0,D-6,1.6);\ndisc(1.4,D,H-5.4);\ntranslate([0,0,H-4.1]) cylinder(d1=D,d2=D,h=3.1);\ndisc( H-1.1,aperture,1.1);\nfor(s=[-1,1])translate([D/2-2,s*6.1,5])scale([1,.65,1])cylinder(d=8,h=6,center=true);\ntranslate([D/2-1,0,5])rotate([0,90,0])cylinder(d=6.6,h=5);\nfor(a=[0,1],b=[0,1])scale([a?1:-1,b?1:-1,1])\nhull(){\ntranslate([W/2,11,1.5])cube([4.8,3,6.6]);\ntranslate([W/2,L/2-1.9,0])cube([3.5,1.9,4.6]);\n}\n}\nfor(s=[-1,1])translate([-20,s*barY,2.55])rotate([0,90,0])cylinder(d=bore,h=40);\n}\n",token='offline',local=location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
+const F={"D": ["Case \u00d8", 40, 39, 41, 0.1], "L": ["Lug span", 46.5, 46, 50, 0.1], "H": ["Height", 12.5, 11, 15, 0.1], "W": ["Strap width", 21, 19, 22, 0.5], "aperture": ["Crystal \u00d8", 31, 29, 33, 0.1], "dial": ["Dial", "Ink", "Ink", "Atlantic", "Frost", "Forest"], "bezel": ["Bezel", "Black", "Black", "Blue", "Burgundy", "Steel"], "band": ["Band", "Steel", "Steel", "Rubber"], "marker": ["Indices", "Round", "Round", "Baton"], "accent": ["Seconds", "Red", "Red", "Ice", "Amber"], "barrel": ["Barrel", 96, 60, 120, 1], "centerPin": ["Center pinion", 12, 8, 18, 1], "center": ["Center", 75, 50, 110, 1], "thirdPin": ["Third pinion", 10, 8, 18, 1], "third": ["Third", 80, 50, 110, 1], "fourthPin": ["Fourth pinion", 10, 8, 18, 1], "fourth": ["Fourth", 128, 80, 144, 1], "escapePin": ["Escape pinion", 8, 6, 16, 1], "turns": ["Drum turns", 9, 4, 12, 0.5]},template="// BP-01 wearable volume study B. Millimetres. Solid dummy only.\n// Print face up. Use temporary straight bars or thread for fit only.\n$fn=112;\nD=40; L=46.5; W=21; H=12.5; bore=1.5; barY=L/2-1.45; aperture=31;\nmodule disc(z,d,h){translate([0,0,z]) cylinder(d=d,h=h);}\ndifference(){\nunion(){\ndisc(0,D-6,1.6);\ndisc(1.4,D,H-5.4);\ntranslate([0,0,H-4.1]) cylinder(d1=D,d2=D,h=3.1);\ndisc( H-1.1,aperture,1.1);\nfor(s=[-1,1])translate([D/2-2,s*6.1,5])scale([1,.65,1])cylinder(d=8,h=6,center=true);\ntranslate([D/2-1,0,5])rotate([0,90,0])cylinder(d=6.6,h=5);\nfor(a=[0,1],b=[0,1])scale([a?1:-1,b?1:-1,1])\nhull(){\ntranslate([W/2,11,1.5])cube([4.8,3,6.6]);\ntranslate([W/2,L/2-1.9,0])cube([3.5,1.9,4.6]);\n}\n}\nfor(s=[-1,1])translate([-20,s*barY,2.55])rotate([0,90,0])cylinder(d=bore,h=40);\n}\n",token='offline',local=token!=='offline'&&location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
 let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,pending=null,rev=0
 function valid(x){return x&&keys.length===Object.keys(x).length&&keys.every(k=>{let [n,t,a,b,c]=F[k],v=x[k];return typeof t==='string'?F[k].slice(2).includes(v):typeof v==='number'&&v>=a&&v<=b&&Math.abs(v/c-Math.round(v/c))<1e-6})}
 function discard(){pending=null;$('review').hidden=true;$('note').textContent=''}
@@ -78,11 +80,34 @@ async function post(path,data={}){
 }
 click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
 click('check',async()=>{try{$('connection').textContent=(await post('status')).status}catch(e){$('note').textContent=e.message}})
-click('ask',async()=>{let q=$('q').value.trim();if(!q)return;discard();let n=rev;$('ask').disabled=true;$('note').textContent='Waiting for Codex…'
-try{let x=await post('ask',{d,q});if(n!==rev)throw Error('Design changed. Request again.');if(!valid(x.design))throw Error('Proposal out of range')
-pending=x.design;let diff=keys.filter(k=>d[k]!==pending[k]);$('note').textContent=x.note+'\n'+diff.map(k=>F[k][0]+'   '+d[k]+' → '+pending[k]).join('\n');$('review').hidden=!diff.length}
-catch(e){$('note').textContent=e.message}finally{$('ask').disabled=false}})
-click('apply',()=>{if(pending)change(pending)});click('reject',discard)
+const turns=[]
+function say(who,text){
+ const row=document.createElement('div'),tag=document.createElement('strong')
+ tag.textContent=who;row.append(tag,document.createTextNode(text))
+ if(who==='You')row.className='me'
+ $('thread').append(row);$('thread').scrollTop=$('thread').scrollHeight
+ turns.push((who+' - '+text).slice(0,1600))
+ if(turns.length>12)turns.shift()
+}
+click('clear',()=>{discard();turns.length=0;$('thread').replaceChildren();$('q').value=''})
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask').click()}}
+click('ask',async()=>{
+ let q=$('q').value.trim();if(!q)return
+ if(!local){$('note').textContent='Open TimeForge.cmd and choose 1 to chat.';return}
+ discard();let n=rev,history=turns.slice()
+ say('You',q);$('q').value='';$('ask').disabled=$('clear').disabled=true;$('note').textContent='Waiting for Codex…'
+ try{
+  let x=await post('ask',{d,q,history})
+  if(n!==rev)throw Error('Design changed during request. Send again.')
+  if(!valid(x.design))throw Error('Proposal out of range')
+  let diff=keys.filter(k=>d[k]!==x.design[k])
+  say('Codex',[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'))
+  pending=diff.length?x.design:null;$('review').hidden=!pending;$('note').textContent=''
+ }catch(e){$('note').textContent=e.message;if(!$('q').value)$('q').value=q}
+ finally{$('ask').disabled=$('clear').disabled=false}
+})
+click('apply',()=>{if(pending){change(pending);say('Studio','Applied changes.')}})
+click('reject',()=>{discard();say('Studio','Discarded changes.')})
 if(local)$('check').click();else $('connection').textContent='Offline editor'
 </script>
 

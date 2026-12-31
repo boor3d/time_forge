@@ -21,17 +21,18 @@ def status():
  if not cli:return 'CLI missing'
  r=run([cli,'login','status'])
  return 'ChatGPT' if not r.returncode and 'using chatgpt' in (r.stdout+r.stderr).lower() else 'Run codex login with ChatGPT'
-def propose(d,q):
+def propose(d,q,history):
  if status()!='ChatGPT':raise ValueError('Sign in with codex login using ChatGPT first.')
  props={k:({'type':'string','enum':a} if isinstance(x,str) else {'type':'number'}) for k,(_,x,*a) in spec.items()}
  def obj(p):return dict(type='object',properties=p,required=list(p),additionalProperties=False)
  schema=obj({'design':obj(props),'note':{'type':'string'}})
  with tempfile.TemporaryDirectory() as tmp:
   p=Path(tmp);(p/'schema.json').write_text(json.dumps(schema))
-  prompt='BP01 watch concept. Only propose parameter changes, never use tools or files. Keep all unspecified values. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps([spec,d,q])
+  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps(dict(fields=spec,history=history,current=d,request=q))
   r=run([cli,'exec','--ignore-user-config','--ephemeral','--sandbox','read-only','--skip-git-repo-check','-c','features.shell_tool=false','--output-schema','schema.json','-o','answer.json','-'],cwd=tmp,input=prompt)
   if r.returncode:raise ValueError('Codex failed. Check CLI version, network and usage limits. '+next((l[:160] for l in r.stderr.splitlines() if 'error:' in l.lower()),''))
   result=json.loads((p/'answer.json').read_text(encoding='utf-8'))
+  if not isinstance(result.get("note"),str):raise ValueError("Missing reply")
   if not valid(result.get('design')):raise ValueError('Outside design bounds. Try a smaller change.')
   return result
 lock=threading.Lock()
@@ -46,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!=url or self.headers.get('X-Studio')!=token:return self.send_error(403)
   try:
    n=int(self.headers['Content-Length'])
-   if not 0<n<12000:raise ValueError('Request size')
+   if not 0<n<96000:raise ValueError('Request size')
    x=json.loads(self.rfile.read(n))
    if self.path=='/status':return self.reply({'status':status()})
    if not valid(x['d']):raise ValueError('Invalid design')
@@ -60,8 +61,10 @@ class Handler(BaseHTTPRequestHandler):
      if r.returncode:raise ValueError('OpenSCAD render failed')
      return self.reply((Path(tmp)/'fit.stl').read_bytes(),'model/stl')
    if self.path!='/ask' or not isinstance(x['q'],str) or not 0<len(x['q'])<=1200:raise ValueError('Invalid request')
+   history=x.get('history',[])
+   if not isinstance(history,list) or len(history)>12 or any(not isinstance(t,str) or len(t)>1600 for t in history):raise ValueError('Invalid conversation')
    if not lock.acquire(False):raise ValueError('Codex busy')
-   try:self.reply(propose(x['d'],x['q']))
+   try:self.reply(propose(x['d'],x['q'],history))
    finally:lock.release()
   except Exception as e:self.reply({'error':str(e)},code=400)
 if __name__=='__main__':
