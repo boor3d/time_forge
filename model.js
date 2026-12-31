@@ -5,6 +5,7 @@ import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {studioRenderer} from './render.js'
 import {revolve,tube,extrude,outline,gear,loft,brush} from './shapes.js'
 import * as W from './watchparts.js'
+import {engrave} from './engraving.js'
 import {inspector} from './inspect.js'
 import * as Plan from './plan.js'
 const node=id=>document.getElementById(id),pi=Math.PI,tau=pi*2,rad=pi/180
@@ -67,8 +68,10 @@ function build(d){
  lathe([[0,base-5.2],[rc,base-5.2],[rc,base-.3],[0,base-.3]],flank,.3);disk(r-1,base-.05,.6,dark)
  group='Back';lathe([[13,-top+.1],[r-2.6,-top+.1],[r-1.5,-top+1.1],[r-.95,base-5],[13,base-5]],turned,.22).geometry=brush(p.children.at(-1).geometry,'round');group='Case'
  const tipX=w+3.05,tipY=L/2,reach=Math.hypot(tipX,tipY),lean=Math.atan2(tipY,tipX)-Math.acos(rc/reach),bendX=rc*Math.cos(lean),bendY=rc*Math.sin(lean)
+ // Distance from the centre line to the side of the case at height y, lugs included. Side engraving follows it.
+ const sideX=kit.sideX=y=>y<bendY?Math.sqrt(rc*rc-y*y):bendX+(tipX-bendX)*(y-bendY)/(tipY-bendY)+.35*Math.sin(pi*(y-bendY)/(tipY-bendY))
  function section(y,inset){
- let t=Math.max(0,(y-9)/(tipY-9)),xo=y<bendY?Math.sqrt(rc*rc-y*y):bendX+(tipX-bendX)*(y-bendY)/(tipY-bendY)+.35*Math.sin(pi*(y-bendY)/(tipY-bendY))
+ let t=Math.max(0,(y-9)/(tipY-9)),xo=sideX(y)
  let xi=w+.12+inset,zt=base-.5-d.lugDrop*t*t-inset,zb=base-5.2-.25*t*t+inset,c=.42+.5*t;xo-=inset
  return {y,ring:[[xi,zb+.25],[xi+.25,zb],[xo-.35,zb],[xo,zb+.35],[xo,zt-c],[xo-c,zt],[xi+.16,zt],[xi,zt-.16]]}}
  const stations=[];for(let i=0;i<=26;i++)stations.push(section(4+(tipY-4.45)*i/26,0));for(let i=1;i<=5;i++){let u=i*pi/10;stations.push(section(tipY-.45+.45*Math.sin(u),.45*(1-Math.cos(u))))}
@@ -115,9 +118,10 @@ function build(d){
  for(let i=0;i<8;i++){let u=i*pi/4+.2;screw(11.7*Math.cos(u),11.7*Math.sin(u),-top+.12,.5,steel,i*1.3)}
  }
  group='Back'
- const rO=r-2.8,engraving=printed('back',[rO,d.backText,d.caseMetal,d.back],g=>W.backArt(g,d,rO),2048)
- mesh(new T.RingGeometry(13.1,rO,192),mat(0xffffff,.3,.6,{map:engraving,transparent:true,depthWrite:false}),0,0,-top+.085).rotation.y=pi
+ const rO=r-2.8,engraving=printed('back',[rO,d.backText,d.caseMetal,d.back,d.engraveFont,d.engraveFill,d.engraveSize],g=>W.backArt(g,d,rO),2048)
+ group='Engraving';mesh(new T.RingGeometry(13.1,rO,192),mat(0xffffff,.3,.6,{map:engraving,transparent:true,depthWrite:false}),0,0,-top+.085).rotation.y=pi;group='Back'
  if(d.back!=='Solid'){let window2=circle(10.6,-top+.06,glass);window2.rotation.y=pi;window2.renderOrder=5}
+ p=parts[0];group='Engraving';engrave(kit)
  tools.refresh(root)
 
  for(const [k,t] of art)if(!used.has(k)){t.dispose();keep.delete(t);art.delete(k)}
@@ -125,7 +129,7 @@ function build(d){
 }
 function explode(t){split=t;parts.forEach((p,i)=>p.position.z=[0,0,8,14,20,-12][i]*t);tools.moved();render()}
 function view(name){
- const pos={Studio:[.36,-.34,1],Front:[0,0,1],Crown:[1,-.2,.21],Back:[.06,-.25,-1],Layers:[1,-.55,.44]}[name]
+ const pos={Studio:[.36,-.34,1],Front:[0,0,1],Crown:[1,-.2,.21],Side:[-1,-.2,.21],Back:[.06,-.25,-1],Layers:[1,-.55,.44]}[name]
  controls.target.set(0,0,0);camera.position.set(...pos).normalize().multiplyScalar(Math.max(134,116/camera.aspect));controls.update();render()}
 const caster=new T.Raycaster(),aim=(x,y)=>{caster.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera);return caster}
 function layerOf(o){while(o&&!parts.includes(o))o=o.parent;return parts.indexOf(o)}

@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {FontLoader} from 'three/addons/loaders/FontLoader.js'
 import {revolve,tube,knurl,extrude,brush,dome} from './shapes.js'
+import {engraveCrown,engraveFont,engraveInk} from './engraving.js'
 import typeface from 'three/examples/fonts/helvetiker_bold.typeface.json'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const font=new FontLoader().parse(typeface)
@@ -180,7 +181,8 @@ export function crown(kit){
  let body=h-.65
  on(tube(2.5*k,0,1.6,.1,64),metal,r);on(knurl(3.42*k,.4,Math.round(32*k),body,.42,1.6),mirror,r+.375+body/2)
  on(revolve([[0,-.3],[2.86*k,-.3],[2.86*k,.06],[2.5*k,.2],[0,.3]],.1,96),flank,r+h-.25)
- for(let s of [-1,1])box(r+h+.06,s*.62*k,z,.16,.34,1.9*k,mirror,.06).rotation.x=s*.43
+ if(d.crownText)engraveCrown(kit,r+h+.07,z,k)
+ else for(let s of [-1,1])box(r+h+.06,s*.62*k,z,.16,.34,1.9*k,mirror,.06).rotation.x=s*.43
  if(d.pushers==='On')for(let s of [-1,1]){
   let u=s*pusherAngle(d)*rad,at=(q,x,len,m,b)=>mesh(tube(q,0,len,b,64).rotateY(pi/2),m,Math.cos(u)*x,Math.sin(u)*x,z).rotation.z=u
   at(1.75,r+.3,1.6,metal,.15);at(1.15,r+1.4,2.4,mirror,.05);at(1.75,r+2.8,1.5,mirror,.3)}
@@ -248,7 +250,7 @@ export function solidBack(kit){
 }
 // Engraving around the caseback ring. Canvas spans the ring, outer is its radius in mm.
 export function backArt(g,d,outer){
- let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))]
- g.fillStyle=isLight('#'+METALS[d.caseMetal][0].toString(16).padStart(6,'0'))?'#1b1c1ee0':'#d5d7dae0';g.textAlign='center';g.textBaseline='middle';g.font='600 '+1.15/outer+'px Arial'
+ let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))],size=Math.min(1.15*d.engraveSize,tau*13.6/chars.length*1.25)
+ g.fillStyle=engraveInk(d);g.textAlign='center';g.textBaseline='middle';g.font=engraveFont(d,size/outer)
  for(let c of chars){g.fillText(c,0,-(13.1+outer)/2/outer);g.rotate(tau/chars.length)}
 }
