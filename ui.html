@@ -1,0 +1,129 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Atelier / BP–01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101519;color:#e0e6e8;font:14px/1.5 Arial,sans-serif}header,nav,.row,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:16px 3%;border-bottom:1px solid #33414a}b{letter-spacing:3px}small,footer,.hint{color:#9baeb9;font:12px/1.6 monospace}header small{margin-right:auto}button,input,select,textarea{font:inherit;color:inherit;background:#202a31;border:1px solid #39464f;border-radius:6px;padding:7px 10px;max-width:100%}button,select{cursor:pointer}button:hover,.on{border-color:#86cfbe;color:#a8efdf}.primary{background:#9ce4ce;color:#10211c;font-weight:600}.primary:hover{color:#000}button:disabled{opacity:.5}main{display:grid;grid-template-columns:minmax(0,1fr) 345px}aside{background:#161d22;padding:20px;border-left:1px solid #33414a}article{position:sticky;top:0;align-self:start;padding:18px 3%;background:radial-gradient(#40505c77 1px,transparent 1px) 0 0/20px 20px}nav{justify-content:center}svg{display:block;width:100%;height:clamp(350px,64vh,810px);touch-action:none;cursor:grab}footer{justify-content:space-between;border-top:1px solid #31404b;padding:12px 0}label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}input[type=number],select{width:108px;min-height:34px}input[type=range]{width:32%;accent-color:#96e7ce}h3{font:600 12px monospace;color:#9ce4ce;letter-spacing:2px;margin:12px 0}textarea{width:100%;resize:vertical}details{border-top:1px solid #39464f;margin-top:16px;padding-top:12px}summary{cursor:pointer}#note,#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffcb8e}#stats{padding:9px;background:#0c1216;border-radius:6px;margin:12px 0}#msg{max-width:100%}@media(max-width:820px){main{display:block}article{position:relative}svg{height:48vh}aside{border:none}header small{display:none}}
+
+#viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}
+#viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
+</style>
+<header><b>◈ ATELIER</b><small>BP–01 / AUTOMATIC &nbsp; 02.0</small><button id=undo>Undo</button><button id=reset>Reset</button><button id=open>Open</button><input type=file hidden id=file accept=".json"><button id=save class=primary>Save design</button></header>
+<main><article><nav id=tabs></nav><div id=viewport hidden></div><div id=studioBar hidden><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Layers>Explode</button><label>Light<input id=light type=range min=0 max=360 value=0></label><label>Spread<input type=range id=spread min=0 max=100 value=0></label><button id=shot>PNG</button><button id=glb>GLB</button></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
+<footer id=bottom><span id=info></span><button id=minus>−</button><button id=fit>Fit</button><button id=plus>+</button><button id=dim>Dimensions</button></footer>
+<div class=row><button id=svg>Drawing SVG</button><button id=scad>Case SCAD</button><button id=stl>Fit STL</button><span id=msg></span></div>
+<p class=hint id=caption></p></article>
+<aside><h3>01 / DESIGN</h3><div class=row><button id=deep>Blackwater</button><button id=ice>Polar</button><button id=ocean>Atlantic</button></div>
+<div id=params></div><div id=stats></div>
+<h3>02 / CODEX &nbsp; <span id=connection></span></h3>
+<textarea id=q maxlength=1200 rows=3 placeholder="Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged."></textarea>
+<button class=primary id=ask>Propose changes</button> <button id=check>Check CLI</button><p id=note></p>
+<div id=review hidden><button id=apply class=primary>Apply</button> <button id=reject>Discard</button></div>
+<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. Codex receives your prompt and parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
+<script>
+const F=__FIELDS__,template=__SCAD__,token='__TOKEN__',local=location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
+let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,pending=null,rev=0
+function valid(x){return x&&keys.length===Object.keys(x).length&&keys.every(k=>{let [n,t,a,b,c]=F[k],v=x[k];return typeof t==='string'?F[k].slice(2).includes(v):typeof v==='number'&&v>=a&&v<=b&&Math.abs(v/c-Math.round(v/c))<1e-6})}
+function discard(){pending=null;$('review').hidden=true;$('note').textContent=''}
+function change(x,save=true){if(!valid(x))return $('msg').textContent='Check parameter bounds';if(save)hist.push(d);rev++;discard();d=x;controls();draw()}
+function controls(){
+$('params').innerHTML=keys.slice(...(mode===3?[10]:[0,10])).map(k=>{let [n,t,a,b,c]=F[k];let at=' min="'+a+'" max="'+b+'" step="'+c+'" value="'+d[k]+'"';return '<label>'+n+(typeof t==='string'?'<select id="p'+k+'">'+F[k].slice(2).map(y=>'<option '+(y===d[k]?'selected':'')+'>'+y+'</option>').join('')+'</select>':'<input aria-label="'+n+'" id="r'+k+'" type=range '+at+'><input id="p'+k+'" type=number '+at+'>')+'</label>'}).join('')
+for(let k of keys){let p=$('p'+k),r=$('r'+k);if(!p)continue;p.onchange=()=>{change({...d,[k]:r?+p.value:p.value});if(!valid({...d,[k]:r?+p.value:p.value}))controls()};if(r){let old;r.oninput=()=>{if(!old)old=d;d={...d,[k]:+r.value};p.value=r.value;discard();rev++;draw()};r.onchange=()=>{if(old)hist.push(old);old=null}}}}
+const C=(x,y,r,f,s='none',w=.1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>',R=(x,y,w,h,f,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>',G=(t,s)=>'<g transform="'+t+'">'+s+'</g>',T=(x,y,t,z=1.3,c='#99daca')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+z+'" font-family="Arial" fill="'+c+'">'+t+'</text>',A=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),M='url(#steel)',ink='#10161c',white='#fff9df',line=(x,y,u,v)=>'<path stroke="#77c1ae" stroke-width=".08" fill="none" d="M'+x+' '+y+'L'+u+' '+v+'"/>'
+function draw(){if(window.sync3)window.sync3()
+let {D,L,H,W,aperture}=d,r=D/2,a=aperture/2,b=(r+a)/2,w=W/2,s='<defs><linearGradient id="steel"><stop stop-color="#646e77"/><stop offset=".23" stop-color="#f2f5f7"/><stop offset=".46" stop-color="#aab7c0"/><stop offset=".82" stop-color="#78818a"/><stop offset="1" stop-color="#e9edef"/></linearGradient></defs>',face={Ink:'#090e13',Atlantic:'#123454',Forest:'#123f36',Frost:'#e4e6e6'}[d.dial],txt=d.dial==='Frost'?ink:white,red={Red:'#fa5145',Ice:'#40b7f0',Amber:'#f2ac48'}[d.accent],rim={Black:'#12161b',Blue:'#15416a',Burgundy:'#702634',Steel:'#58626a'}[d.bezel]
+let fourth=d.center/d.thirdPin*d.third/d.fourthPin/60,escape=fourth*d.fourth/d.escapePin,res=d.turns*d.barrel/d.centerPin
+$('stats').textContent=mode===3?fourth.toFixed(3)+' rpm seconds • '+(escape*1800).toFixed(0)+' vph • '+res.toFixed(1)+' h ideal'+(Math.abs(fourth-1)+Math.abs(escape-16)<1e-6?' / Ratio match':' / Check ratios'):'Ø '+D+' × '+H+' mm • '+L+' mm span • '+((D-aperture)/2).toFixed(2)+' mm radial rim'
+if(mode===3){
+let pairs=[[d.barrel,d.centerPin,.10],[d.center,d.thirdPin,.09],[d.third,d.fourthPin,.085],[d.fourth,d.escapePin,.07]]
+pairs.forEach(([x,y,m],i)=>{let u=i%2?14:-14,v=i<2?-11:12,X=m*x/2,Y=m*y/2;s+=T(u,v-8,['Barrel → Center','Center → Third','Third → Fourth','Fourth → Escape'][i])+C(u-Y,v,X,'#473c29','#e1b46c')+C(u+X,v,Y,'#366058','#8cead7')+line(u-Y,v,u+X,v)+C(u-Y,v,.15,white)+C(u+X,v,.15,white)+T(u,v+8,x+' / '+y+'   ·   '+(X+Y).toFixed(3)+' mm')})
+if(Math.abs((d.center+d.thirdPin)*.09-(d.third+d.fourthPin)*.085)>1e-6)$('stats').textContent+=' • Coaxial center distances differ'
+}else if(mode===2){
+s+=R(-r+3,H/2-1.6,D-6,1.6,M,.4)+R(-r,-H/2+4,D,H-5.4,M,.3)+R(-r,-H/2+1,D,3.1,rim,.2)+R(-a,-H/2,2*a,1.1,'#b6dae5',.3)+R(r-1,H/2-8.3,5,6.6,M,.6)+R(-14.5,H/2-8,29,5.5,'#1e4842',.3)+T(0,H/2-4.8,'29 × 5.5 target',1.45)
+if(dims)s+=line(-r,10,r,10)+T(0,12,D+' mm')+line(-24,-H/2,-24,H/2)+T(-27,0,H)
+}else{
+if(!mode)for(let j of [-1,1])s+=G('scale(1 '+j+')',R(-w,16,W,18,d.band==='Steel'?M:'#303940')+A(3,i=>R(-w+1,18+i*5,W-2,4.88,d.band==='Steel'?M:'#232a31',.6)+R(-w*.46,18+i*5,w*.92,4.8,d.band==='Steel'?'#919ca6':'#1b2127',.35)))
+if(!mode){for(let i of [-1,1])for(let j of [-1,1])s+=G('scale('+i+' '+j+')',R(w,11,3.5,L/2-11,M,.4)+(i===1?R(r-3,4,5,4,M,1):''))
+s+=R(r-1,-3.3,5,6.6,M,.6)+A(9,i=>R(r,-2.8+i*.7,3.9,.18,'#495663'))+C(0,0,r,M)+C(0,0,r-.6,rim)+A(120,i=>G('rotate('+i*3+')',R(-.08,-r,.16,.46,'#57616b')))+A(60,i=>G('rotate('+6*i+')',i%10?R(-.08,-r+.95,.16,i%5?.5:1.4,white):i?T(0,-b+.65,i,1.9,white):'<path fill="ivory" d="M-1 -'+(b+1)+'h2l-1 2Z"/>'))}
+s+=C(0,0,a,face,M,.38)+A(60,i=>G('rotate('+i*6+')',R(-.06,-a+.45,.12,.55,txt)+(i%5?'':i===0?'<path d="M-1.5 -'+(a-1.6)+'h3l-1.5 3Z" fill="'+white+'" stroke="#758995" stroke-width=".15"/>':d.marker==='Round'&&i%15?C(0,-a+2.9,.88,white,'#81949d',.23):R(-.64,-a+1.6,1.28,2.65,M)+R(-.45,-a+1.8,.9,2.25,white))))+T(0,-6,'BP',2.4,txt)+T(0,7,'A U T O M A T I C',.82,red)
+for(let [ang,h] of [[-55,a*.62],[54,a*.87]])s+=G('rotate('+ang+')',R(-.65,-h,1.3,h+1,M,.5)+R(-.36,-h+.55,.72,h-2.1,white))
+s+=G('rotate(221)',R(-.084,-a+1,.168,a+4,red)+C(0,-a+4,.68,white,red,.22))+C(0,0,.8,M)
+if(dims)s+=line(-25,-(mode?a:L/2),-25,mode?a:L/2)+T(-28,0,mode?aperture:L)+T(mode?0:19,mode?20:-27,'Ø '+(mode?aperture:D)+' mm')
+}
+$('art').innerHTML=s;$('art').setAttribute('viewBox',[-32/zoom+pan[0],-30/zoom+pan[1],64/zoom,60/zoom].join(' '));$('info').textContent=Math.round(zoom*100)+'% / mm · drag to pan'
+$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Envelope section • movement block is a placement study. Crown axis and clearances unresolved.','Separate pitch pairs • assumed modules 0.10 / 0.09 / 0.085 / 0.07 mm. 15 escape teeth, two beats per tooth. No friction or torque model.'][mode]
+}
+</script>
+<script>
+function fit(){pan=[0,0];zoom=1;draw()}
+$('tabs').innerHTML=['Plan','Dial','Section','Movement'].map((x,i)=>'<button id="tab'+i+'">'+x+'</button>').join('')
+for(let i=0;i<4;i++)click('tab'+i,()=>{$('tab'+mode).className='';mode=i;$('tab'+i).className='on';controls();fit()})
+$('tab0').click()
+click('fit',fit);click('plus',()=>{zoom=Math.min(8,zoom*1.3);draw()});click('minus',()=>{zoom=Math.max(.5,zoom/1.3);draw()});click('dim',()=>{dims=!dims;draw()})
+let start
+$('art').onpointerdown=e=>{start=[e.clientX,e.clientY,...pan];$('art').setPointerCapture(e.pointerId)}
+$('art').onpointermove=e=>{if(!start)return;let f=$('art').getScreenCTM().a;pan=[start[2]+(start[0]-e.clientX)/f,start[3]+(start[1]-e.clientY)/f];draw()}
+$('art').onlostpointercapture=()=>start=null
+click('undo',()=>{if(hist.length)change(hist.pop(),false)});click('reset',()=>{change({...defaults});fit()})
+click('deep',()=>change({...d,dial:'Ink',band:'Rubber',bezel:'Black',accent:'Red',marker:'Round'}))
+click('ice',()=>change({...d,dial:'Frost',band:'Steel',bezel:'Black',accent:'Red',marker:'Baton'}))
+click('ocean',()=>change({...d,dial:'Atlantic',band:'Steel',bezel:'Blue',accent:'Ice',marker:'Round'}))
+function download(name,content){let link=document.createElement('a');link.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:'text/plain'}));link.download='BP01-'+name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
+click('save',()=>download('project.json',JSON.stringify(d,null,2)));click('open',()=>$('file').click())
+$('file').onchange=async e=>{try{change(JSON.parse(await e.target.files[0].text()))}catch{$('msg').textContent='Invalid project file'}e.target.value=''}
+click('svg',()=>{let x=$('art').cloneNode(true);x.removeAttribute('id');x.removeAttribute('hidden');x.setAttribute('width','64mm');x.setAttribute('height','60mm');x.setAttribute('viewBox','-32 -30 64 60');download(['front','dial','section','train'][mode]+'.svg',x.outerHTML)})
+click('scad',()=>download('case.scad',template.replace(/(D|L|W|H|aperture)=[0-9.]+;/g,(_,k)=>k+'='+d[k]+';')))
+async function post(path,data={}){
+ if(!local)throw Error('Launch studio.py on a computer to connect.')
+ let r=await fetch('/'+path,{method:'POST',headers:{'X-Studio':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(r.ok&&path==='stl')return await r.blob()
+ let x=await r.json();if(!r.ok)throw Error(x.error);return x
+}
+click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
+click('check',async()=>{try{$('connection').textContent=(await post('status')).status}catch(e){$('note').textContent=e.message}})
+click('ask',async()=>{let q=$('q').value.trim();if(!q)return;discard();let n=rev;$('ask').disabled=true;$('note').textContent='Waiting for Codex…'
+try{let x=await post('ask',{d,q});if(n!==rev)throw Error('Design changed. Request again.');if(!valid(x.design))throw Error('Proposal out of range')
+pending=x.design;let diff=keys.filter(k=>d[k]!==pending[k]);$('note').textContent=x.note+'\n'+diff.map(k=>F[k][0]+'   '+d[k]+' → '+pending[k]).join('\n');$('review').hidden=!diff.length}
+catch(e){$('note').textContent=e.message}finally{$('ask').disabled=false}})
+click('apply',()=>{if(pending)change(pending)});click('reject',discard)
+if(local)$('check').click();else $('connection').textContent='Offline editor'
+</script>
+
+<script>__ENGINE__</script>
+<script>
+let v3,active=false,frame
+const choose=document.createElement('button');choose.innerText='3D Studio';$('tabs').prepend(choose)
+function toggle(on){
+ $('art').toggleAttribute('hidden',on);active=on;choose.className=on?'on':'';for(let id of ['art','bottom'])$(id).hidden=on;for(let id of ['viewport','studioBar'])$(id).hidden=!on
+ if(on){$('tab'+mode).className='';mode=0;controls();draw();v3.resize()}
+ $('svg').textContent=on?'Plan SVG':'Drawing SVG'
+}
+for(let i=0;i<4;i++)$('tab'+i).addEventListener('click',()=>toggle(false))
+try{
+ v3=window.makeStudio()
+ window.sync3=()=>{cancelAnimationFrame(frame);if(active)frame=requestAnimationFrame(()=>{if(active){v3.build(d);$('caption').textContent='Drag to orbit · Scroll or pinch to zoom · Right-drag to pan. The back is illustrative. STL exports the fit blank only.'}})}
+ choose.onclick=()=>toggle(true);toggle(true);v3.build(d)
+ for(let k of ['Studio','Front','Crown','Back','Layers'])click(k,()=>{$('spread').value=k==='Layers'?100:0;v3.explode($('spread').value/100);v3.view(k)})
+ $('Studio').click();$('spread').oninput=e=>v3.explode(+e.target.value/100);$('light').oninput=e=>v3.light(+e.target.value)
+ click('shot',()=>{let a=document.createElement('a');a.href=v3.shot();a.download='BP01.png';a.click()})
+ click('glb',async()=>{try{$('msg').textContent='Exporting…';download('study.glb',await v3.export3d());$('msg').textContent='GLB ready'}catch(e){$('msg').textContent=e.message}})
+}catch(e){console.error(e);toggle(false);choose.disabled=true;$('msg').textContent='3D requires WebGL 2. Plan editor available.'}
+</script><!--The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+--></html>
