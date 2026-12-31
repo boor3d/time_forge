@@ -20,14 +20,15 @@
 <div class=row id=groups aria-label="Watch parts"></div><div class=row id=partTools></div>
 <div id=params></div><div id=stats></div><div id=checks></div>
 <details id=versions><summary>Saved versions</summary><div class=row style="margin-top:10px"><input type=text id=versionName maxlength=40 placeholder="Version name" aria-label="Version name"><button id=keep>Keep</button></div><div id=versionList></div><div id=diff></div></details>
-<h3>02 / DESIGN CHAT · CODEX &nbsp; <span id=connection></span></h3>
+<h3>02 / DESIGN CHAT</h3>
+<div class=row style="margin-bottom:12px"><select id=provider aria-label="Chat model"><option value=claude>Claude<option value=codex>Codex</select><span id=connection class=hint></span><button id=connect class=primary hidden></button></div>
 <div class=row style="margin-bottom:12px"><div id=chats></div><button id=addArea>+ Area chat</button></div>
 <div id=scope hidden><p class=hint id=scopeText></p><div id=partList></div><button id=removeArea>Remove area</button></div>
 <div id=thread role=log aria-live=polite></div>
 <textarea id=q maxlength=1200 rows=3 placeholder="Try a 39.5 mm Atlantic dial on rubber. Keep the movement unchanged."></textarea>
 <button class=primary id=ask>Send</button> <button id=check>Check login</button> <button id=clear>New chat</button><p id=note></p>
 <div id=review hidden><button id=apply class=primary>Apply</button> <button id=reject>Discard</button></div>
-<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. Codex receives your prompt, the last 12 chat entries and current parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
+<details><summary>Scope & privacy</summary><p>3D styling concept. The decorative back, dial and strap do not represent production geometry. SCAD and STL are solid case mock-ups. The movement view shows pitch circles only. No seal, collision, tooth, strength or timing validation. The model you pick, Claude or Codex, receives your prompt, the last 12 chat entries and current parameters only when requested. Uses your CLI login and plan limits. Save JSON before closing.</p></details></aside></main>
 <script>__ENGINE__</script>
 <script>
 const F=__FIELDS__,GROUPS=__GROUPS__,template=__SCAD__,token='__TOKEN__',local=token!=='offline'&&location.protocol==='http:', $=id=>document.getElementById(id), click=(id,f)=>$(id).onclick=f, keys=Object.keys(F),defaults=Object.fromEntries(keys.map(k=>[k,F[k][1]]))
@@ -35,7 +36,7 @@ let d={...defaults},hist=[],mode=0,zoom=1,pan=[0,0],dims=true,waiting=null
 // One entry per chat: the whole watch first, then one for each selected area.
 const newChat=area=>{let c={area,turns:[],log:[],pending:null,note:''};chats.push(c);return c},chats=[];let chat=newChat(null)
 function valid(x){return x&&keys.length===Object.keys(x).length&&keys.every(k=>{let [n,t,a,b,c]=F[k],v=x[k];return a?.type==='color'?/^#[0-9a-f]{6}$/i.test(v):a?.type==='text'?typeof v==='string'&&v.length<=a.max&&!/[\x00-\x1f\x7f]/.test(v):typeof t==='string'?F[k].slice(2).includes(v):typeof v==='number'&&v>=a&&v<=b&&Math.abs(v/c-Math.round(v/c))<1e-6})}
-function discard(c=chat){c.pending=null;c.note=waiting===c?'Waiting for Codex…':'';if(c===chat){$('review').hidden=true;$('note').textContent=c.note}}
+function discard(c=chat){c.pending=null;c.note=waiting===c?'Waiting for '+who()+'…':'';if(c===chat){$('review').hidden=true;$('note').textContent=c.note}}
 function change(x,save=true){if(!valid(x))return $('msg').textContent='Check parameter bounds';let [y,notes]=settle(x);if(save){hist.push(d);hist.splice(0,hist.length-HISTORY);redos=[]}discard();d=y;$('msg').textContent=notes.join('. ');controls();draw()}
 const C=(x,y,r,f,s='none',w=.1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>',T=(x,y,t,z=1.3,c='#99daca')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+z+'" font-family="Arial" fill="'+c+'">'+t+'</text>',white='#fff9df',line=(x,y,u,v)=>'<path stroke="#77c1ae" stroke-width=".08" fill="none" d="M'+x+' '+y+'L'+u+' '+v+'"/>'
 function draw(){if(window.sync3)window.sync3()
@@ -77,7 +78,36 @@ async function post(path,data={}){
  let x=await r.json();if(!r.ok)throw Error(x.error);return x
 }
 click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
-click('check',async()=>{try{$('connection').textContent=(await post('status')).status}catch(e){$('note').textContent=e.message}})
+const who=()=>$('provider').selectedOptions[0].text
+let states={},poll
+function showLogin(){
+ let s=states[$('provider').value]
+ $('connection').textContent={ready:'Signed in',signin:'Not signed in',missing:'Not installed'}[s]||'Checking…'
+ $('connect').hidden=!s||s==='ready';$('connect').textContent=(s==='missing'?'Install ':'Sign in to ')+who()
+}
+async function checkLogin(){
+ states=await post('status')
+ // With no choice made yet, start on whichever is signed in.
+ if(!localStorage.getItem('chatProvider')){let p=Object.keys(states).find(k=>states[k]==='ready');if(p)$('provider').value=p}
+ showLogin()
+}
+$('provider').onchange=()=>{localStorage.setItem('chatProvider',$('provider').value);clearInterval(poll);showLogin()}
+click('check',()=>checkLogin().catch(e=>note(e.message)))
+click('connect',async()=>{
+ let p=$('provider').value,before=states[p],name=who()
+ try{await post('connect',{provider:p})}catch(e){return note(e.message)}
+ $('connection').textContent='Finish in the window that opened'
+ // Watch for the install or sign-in to finish, for up to five minutes.
+ let tries=0,busy=false;clearInterval(poll)
+ poll=setInterval(async()=>{
+  if(busy)return;busy=true
+  try{
+   let next=await post('status')
+   if(next[p]!==before||++tries>100){clearInterval(poll);states=next;showLogin();if(next[p]==='ready')note(name+' is ready. Send a message.')}
+  }catch(e){clearInterval(poll);note(e.message)}
+  busy=false
+ },3000)
+})
 function addRow({who,text,failed}){
  const row=document.createElement('div'),tag=document.createElement('strong')
  tag.textContent=who+(failed?' · not answered':'');row.append(tag,document.createTextNode(text))
@@ -98,29 +128,29 @@ function selectChat(c){
 }
 click('clear',()=>{discard();chat.turns.length=0;chat.log.length=0;showLog();$('q').value=''})
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask').click()}}
-function setWaiting(c){waiting=c;$('ask').disabled=$('clear').disabled=!!c;window.renderChats?.()}
+function setWaiting(c){waiting=c;$('ask').disabled=$('clear').disabled=$('provider').disabled=!!c;window.renderChats?.()}
 click('ask',async()=>{
  let q=$('q').value.trim();if(!q||waiting)return
  if(!local){note('Open TimeForge.cmd and choose 1 to chat.');return}
- let c=chat,sent=d,history=c.turns.slice()
- discard();let entry=say('You',q);$('q').value='';setWaiting(c);note('Waiting for Codex…')
+ let c=chat,sent=d,name=who(),history=c.turns.slice()
+ discard();let entry=say('You',q);$('q').value='';setWaiting(c);note('Waiting for '+name+'…')
  try{
-  let x=await post('ask',{d:sent,q,history,...(c.area&&{area:c.area.groups})})
+  let x=await post('ask',{d:sent,q,history,provider:$('provider').value,...(c.area&&{area:c.area.groups})})
   if(!valid(x.design))throw Error('Proposal out of range')
-  // Hold only what Codex changed, so applying it keeps edits made since, by hand or from another chat.
+  // Hold only what the model changed, so applying it keeps edits made since, by hand or from another chat.
   let diff=keys.filter(k=>x.design[k]!==sent[k]&&x.design[k]!==d[k])
-  say('Codex',[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'),c)
+  say(name,[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'),c)
   c.pending=diff.length?Object.fromEntries(diff.map(k=>[k,x.design[k]])):null
   if(c===chat)$('review').hidden=!c.pending
   note('',c)
  }catch(e){
-  c.turns.splice(0,c.turns.length,...history);entry.failed=true;note(e.message,c)
+  c.turns.splice(0,c.turns.length,...history);entry.failed=true;note(e.message,c);checkLogin().catch(()=>{})
   if(c===chat){showLog();if(!$('q').value)$('q').value=q}else c.draft=c.draft||q}
  finally{setWaiting(null)}
 })
 click('apply',()=>{let p=chat.pending;if(p){change({...d,...p});say('Studio','Applied changes.')}})
 click('reject',()=>{discard();say('Studio','Discarded changes.')})
-if(local)$('check').click();else $('connection').textContent='Offline editor'
+if(local){$('provider').value=localStorage.getItem('chatProvider')||'claude';$('check').click()}else $('connection').textContent='Offline editor'
 </script>
 
 <script>

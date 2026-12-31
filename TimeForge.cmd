@@ -2,13 +2,15 @@
 setlocal
 cd /d "%~dp0"
 title Time Forge
+rem The Claude and Codex installers use these folders. Claude does not add its own to PATH.
+set "PATH=%PATH%;%USERPROFILE%\.local\bin;%LOCALAPPDATA%\Programs\OpenAI\Codex\bin"
 for %%K in (OPENAI_API_KEY CODEX_API_KEY OPENAI_BASE_URL ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY) do set "%%K="
 :menu
 cls
 echo  TIME FORGE    /    BP-01
 echo  %CD%
 echo.
-echo  1   Watch studio with Codex chat
+echo  1   Watch studio with Claude or Codex chat
 echo  2   Codex       new coding session
 echo  3   Codex       resume a session
 echo  4   Claude Code new coding session
