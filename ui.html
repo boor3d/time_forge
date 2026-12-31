@@ -12,7 +12,7 @@
 #pickArea{margin-left:auto;white-space:nowrap}#areas{position:absolute;height:auto;pointer-events:none;overflow:hidden;border-radius:12px;cursor:inherit}#areas.picking{pointer-events:auto;cursor:crosshair;background:#0c121633}#areas polygon{fill:none;stroke:#b8c7cd;stroke-width:1.5;stroke-dasharray:5 4}#areas .on polygon{stroke:#9ce4ce;stroke-width:2;stroke-dasharray:none;fill:#9ce4ce14}#areas .away{opacity:.25}#areas .draft{fill:#9ce4ce22;stroke:#9ce4ce;stroke-width:2}#areas .tag{pointer-events:auto;cursor:pointer}#areas .tag rect{fill:#b8c7cd}#areas .on .tag rect{fill:#9ce4ce}#areas .tag text{font:600 12px Arial;fill:#10211c}
 </style>
 <header><b>◈ ATELIER</b><small>BP–01 / AUTOMATIC &nbsp; 02.0</small><button id=undo>Undo</button><button id=redo>Redo</button><button id=reset>Reset</button><button id=open>Open</button><input type=file hidden id=file accept=".json"><button id=save class=primary>Save design</button></header>
-<main><article><nav><div id=tabs class=row></div><button id=pickArea>Select area</button></nav><div id=viewport hidden></div><div id=studioBar hidden><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Layers>Explode</button><button id=Bracelet>Bracelet</button><button id=bandLength>Short bracelet</button><label>Light<input id=light type=range min=0 max=360 value=0></label><label>Spread<input type=range id=spread min=0 max=100 value=0></label><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><button id=measure aria-pressed=false>Measure</button><button id=shot>PNG</button><button id=glb>GLB</button></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
+<main><article><nav><div id=tabs class=row></div><button id=pickArea>Select area</button></nav><div id=viewport hidden></div><div id=studioBar hidden><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Layers>Explode</button><button id=Bracelet>Bracelet</button><button id=bandLength>Short bracelet</button><label>Light<input id=light type=range min=0 max=360 value=0></label><label>Spread<input type=range id=spread min=0 max=100 value=0></label><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><button id=night aria-pressed=false>Night</button><button id=measure aria-pressed=false>Measure</button><button id=shot>PNG</button><button id=glb>GLB</button></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
 <footer id=bottom><span id=info></span><button id=minus>−</button><button id=fit>Fit</button><button id=plus>+</button><button id=dim>Dimensions</button></footer>
 <div class=row><button id=svg>Drawing SVG</button><button id=scad>Case SCAD</button><button id=stl>Fit STL</button><span id=msg></span></div>
 <p class=hint id=caption></p></article>
@@ -135,12 +135,14 @@ click('ask',async()=>{
  let c=chat,sent=d,name=who(),history=c.turns.slice()
  discard();let entry=say('You',q);$('q').value='';setWaiting(c);note('Waiting for '+name+'…')
  try{
-  let x=await post('ask',{d:sent,q,history,provider:$('provider').value,...(c.area&&{area:c.area.groups})})
-  if(!valid(x.design))throw Error('Proposal out of range')
+  let ask=extra=>post('ask',{d:sent,q,history,provider:$('provider').value,tools:Assistant.tools(c.area),state:Assistant.state(c.area),...(c.area&&{area:c.area.groups}),...extra})
+  let x=await ask(),plan=Assistant.plan(x,sent)
+  // Let the model fix a reply that would not do what it says, once.
+  if(plan.problems.length){note(name+' is checking its answer…',c);x=await ask({retry:{answer:{note:x.note,changes:x.changes,actions:x.actions},problems:plan.problems}});plan=Assistant.plan(x,sent)}
+  let diff=Object.keys(plan.diff),done=Assistant.run(x.actions)
+  say(name,[x.note,...diff.map(k=>GROUPS[k]+' · '+F[k][0]+'   '+(d[k]===''?'none':d[k])+' → '+(plan.diff[k]===''?'none':plan.diff[k])),...plan.notes,...plan.problems,...done].join('\n'),c)
   // Hold only what the model changed, so applying it keeps edits made since, by hand or from another chat.
-  let diff=keys.filter(k=>x.design[k]!==sent[k]&&x.design[k]!==d[k])
-  say(name,[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'),c)
-  c.pending=diff.length?Object.fromEntries(diff.map(k=>[k,x.design[k]])):null
+  c.pending=diff.length?plan.diff:null
   if(c===chat)$('review').hidden=!c.pending
   note('',c)
  }catch(e){
@@ -169,11 +171,12 @@ try{
  const bandLabel=full=>{$('bandLength').textContent=full?'Short bracelet':'Full bracelet'};click('bandLength',()=>bandLabel(v3.band($('bandLength').textContent==='Full bracelet')))
  for(let k of ['Studio','Front','Crown','Back','Layers','Bracelet'])click(k,()=>{if(k==='Bracelet')bandLabel(true);$('spread').value=k==='Layers'?100:0;v3.explode($('spread').value/100);v3.view(k)})
  $('Studio').click();$('spread').oninput=e=>v3.explode(+e.target.value/100);$('light').oninput=e=>v3.light(+e.target.value)
+ click('night',()=>{let on=$('night').className!=='on';$('night').className=on?'on':'';$('night').setAttribute('aria-pressed',on);v3.night(on)})
  click('shot',()=>{let a=document.createElement('a');a.href=v3.shot();a.download='BP01.png';a.click()})
  click('glb',async()=>{try{$('msg').textContent='Exporting…';download('study.glb',await v3.export3d());$('msg').textContent='GLB ready'}catch(e){$('msg').textContent=e.message}})
 }catch(e){console.error(e);toggle(false);choose.disabled=true;$('msg').textContent='3D requires WebGL 2. Plan editor available.'}
 </script>
-<script>__AREAS__</script><!--The MIT License
+<script>__ASSISTANT__</script><script>__AREAS__</script><!--The MIT License
 
 Copyright © 2010-2024 three.js authors
 

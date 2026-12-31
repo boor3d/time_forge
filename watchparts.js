@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {FontLoader} from 'three/addons/loaders/FontLoader.js'
 import {revolve,tube,knurl,extrude,brush,dome,ridge} from './shapes.js'
+import {engraveCrown,engraveFont,engraveInk} from './engraving.js'
 import typeface from 'three/examples/fonts/helvetiker_bold.typeface.json'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const font=new FontLoader().parse(typeface)
@@ -59,12 +60,13 @@ function handOutline(style,h,wide,f,b){
   return [...right,...right.slice().reverse().map(([x,y])=>[-x,y])]}
  return [[-j,b],[j,b],[j,h-1.98],[0,tip],[-j,h-1.98]]
 }
-export const secondReach=a=>Math.min(1,(a-1.2)/13.6)
+// The seconds hand reaches the minute track whatever the dial size.
+export const secondReach=a=>.94*a/13.6
 export function hands(kit){
  let {d,a,face,poly,box,disk,ring,pip,mesh,trim,lume,red}=kit
  let turns=[-(d.hour%12+d.minute/60)*30*rad,-d.minute*6*rad]
  for(let n of [0,1])kit.turning(n?'minute':'hour',()=>{
-  let h=a*(n?d.minLen:d.hourLen)/100,wide=(n?1.36:1.7)*d.handW,hub=n?1.05:1.25,z=face+(n?.94:.62),turn=turns[n],part=(pts,m=trim,up=0,t=.17,b=.05)=>poly(pts,z+up,t,m,b).rotation.z=turn
+  let h=a*(n?d.minLen:d.hourLen)/100,wide=(n?1.36:1.7)*d.handW,hub=n?1.05:1.25,z=face+(n?1.12:.82),turn=turns[n],part=(pts,m=trim,up=0,t=.17,b=.05)=>poly(pts,z+up,t,m,b).rotation.z=turn
   ring(hub,.3,z+.085,.19,trim,.05)
   if(d.hands==='Mercedes'&&!n){
    let R=1.72*d.handW,c=h*.62,x=-Math.sin(turn)*c,y=Math.cos(turn)*c,stem=.42*d.handW
@@ -74,7 +76,7 @@ export function hands(kit){
    return}
   if(d.hands==='Dauphine'||d.hands==='Leaf'){
    // Dress hands are solid metal with a centre ridge, one flank catching the light at a time.
-   let j=wide/2,leaf=d.hands==='Leaf',half=leaf?handOutline('Leaf',h,wide,1,-1).slice(0,15):[[.02,-1.6],[j*1.7,h*.2],[.02,h]]
+   let j=wide/2,leaf=d.hands==='Leaf',half=leaf?handOutline('Leaf',h,wide,1,-1).slice(0,15):[[.7,0],[j*1.7,h*.2],[.02,h]]
    mesh(ridge(half,.05,.22,leaf),trim,0,0,z).rotation.z=turn;return}
   if(d.hands==='Sword'||d.hands==='Mercedes'){
    let j=wide/2,q=Math.max(.12,j-.2)
@@ -83,23 +85,25 @@ export function hands(kit){
   part(handOutline(d.hands,h,wide,1,-1));part(handOutline(d.hands,h,wide,.67,1.65),lume,.13,.07,.02)
  })
  if(d.gmtHand==='On')kit.turning('gmt',()=>{
-  let h=a*.8,turn=-d.gmtHour*15*rad,z=face+.48
+  let h=a*.8,turn=-(d.gmtHour+d.minute/60)*15*rad,z=face+.69
   poly([[-.17,-1],[.17,-1],[.17,h-2.6],[-.17,h-2.6]],z,.08,red,.02).rotation.z=turn
   poly([[-1.15,h-2.6],[1.15,h-2.6],[0,h]],z,.08,red,.02).rotation.z=turn})
- let u=-d.second*6*rad
+ // A chronograph at rest has its central hand and both counters at zero. The left register runs.
+ let u=(d.subdials==='Chronograph'?0:-d.second)*6*rad
  if(d.secondHand!=='None'&&d.subdials!=='Small seconds')kit.turning('second',()=>{
   // Small dials get a shorter hand so the tip clears the dial ring.
   let k=secondReach(a),hand=(pts,z,h,m,b)=>poly(pts.map(([x,y])=>[x,y*k]),z,h,m,b).rotation.z=u,ball=d.secondHand==='Lollipop'
-  hand([[-.17,-4.4],[.17,-4.4],[ball?.09:.045,ball?10.1:13.6],[ball?-.09:-.045,ball?10.1:13.6]],face+1.28,.1,red,.025)
-  hand([[-.42,-4.7],[.42,-4.7],[.3,-2.2],[-.3,-2.2]],face+1.27,.13,red,.04)
-  if(ball){hand([[-.085,11.9],[.085,11.9],[.045,13.6],[-.045,13.6]],face+1.28,.1,red,.02)
-   let x=-11*k*Math.sin(u),y=11*k*Math.cos(u);ring(.98,.68,face+1.34,.15,red,.04,x,y);pip(.7,face+1.3,x,y)}
-  disk(.78,face+1.36,.22,red)})
- else disk(.78,face+1.2,.4,trim)
+  hand([[-.17,-4.4],[.17,-4.4],[ball?.09:.045,ball?10.1:13.6],[ball?-.09:-.045,ball?10.1:13.6]],face+1.44,.1,red,.025)
+  // The counterweight balances the hand, so the luminous disc needs a much heavier one.
+  if(ball)hand([[-.5,-6.4],[.5,-6.4],[.8,-5.8],[.55,-2.3],[.2,-1.4],[-.2,-1.4],[-.55,-2.3],[-.8,-5.8]],face+1.41,.18,red,.05);else hand([[-.42,-4.7],[.42,-4.7],[.3,-2.2],[-.3,-2.2]],face+1.43,.13,red,.04)
+  if(ball){hand([[-.085,11.9],[.085,11.9],[.045,13.6],[-.045,13.6]],face+1.44,.1,red,.02)
+   let x=-11*k*Math.sin(u),y=11*k*Math.cos(u);ring(.98,.68,face+1.5,.15,red,.04,x,y);pip(.7,face+1.46,x,y)}
+  disk(.78,face+1.52,.22,red)})
+ else disk(.78,face+1.38,.4,trim)
  for(let [i,[x,y,R]] of subdialsAt(d).entries()){
-  let q=d.subdials==='Small seconds'?u:[-.9,0,.6][i],m=d.subdials==='Small seconds'?red:trim
+  let q=d.subdials==='Small seconds'?u:[0,0,-d.second*6*rad][i],m=d.subdials==='Small seconds'?red:trim
   box(x-Math.sin(q)*R*.3,y+Math.cos(q)*R*.3,face+.2,.2,R*1.1,.08,m).rotation.z=q;disk(.32,face+.22,.16,m,x,y)}
- mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+1.46)
+ mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+1.62)
 }
 // Snailed floor a little below the dial, with a polished chamfer round the edge.
 export function subdialWells(kit,base){
@@ -108,12 +112,13 @@ export function subdialWells(kit,base){
   mesh(brush(new T.RingGeometry(.05,R,96,1),'round'),base,x,y,face-.16)
   mesh(revolve([[R-.1,-.17],[R+.05,-.17],[R+.05,.03],[R-.02,.03]],.02,96),trim,x,y,face)}
 }
+const dateMap=({d,printed})=>printed('date',[d.dateDay],g=>{g.fillStyle='#f6f4ec';g.fillRect(-1,-1,2,2);g.fillStyle='#14171b';g.textAlign='center';g.textBaseline='middle';g.font='bold 1.9px Arial';g.scale(.8,1);g.fillText(d.dateDay,0,.08)},256)
 export function dateWindow(kit){
  let at=datePos(kit.d);if(!at)return
- let {d,face,box,mesh,mat,trim,printed}=kit,[x,y]=at
- let map=printed('date',[d.dateDay],g=>{g.fillStyle='#f6f4ec';g.fillRect(-1,-1,2,2);g.fillStyle='#14171b';g.textAlign='center';g.textBaseline='middle';g.font='bold 1.25px Arial';g.scale(.8,1);g.fillText(d.dateDay,0,.08)},256)
- mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face-.2)
- for(let s of [-1,1]){box(x,y+s*1.09,face-.03,2.98,.2,.34,trim,.07);box(x+s*1.4,y,face-.03,.2,2.38,.34,trim,.07)}
+ let {d,face,box,mesh,mat,trim}=kit,[x,y]=at
+ let map=dateMap(kit)
+ mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face-.42)
+ for(let s of [-1,1]){box(x,y+s*1.09,face-.17,2.98,.2,.62,trim,.07);box(x+s*1.4,y,face-.17,.2,2.38,.62,trim,.07)}
 }
 // Dial base under the print. Sunburst is brushed metal, matte is paint. Ink stays painted unless smoked.
 export function dialBase({d,mat,grain}){
@@ -137,6 +142,8 @@ export function dialArt(g,d){
   g.fillStyle=isLight(dialHex(d))?'#0002':'#0006';g.beginPath();g.arc(0,0,R,0,tau);g.fill()
   g.lineWidth=.006;g.beginPath();g.arc(0,0,R,0,tau);g.stroke();g.fillStyle=ink
   for(let i=0;i<60;i++){g.fillRect(-.002,-R+.008,.004,i%5?.014:.032);g.rotate(tau/60)}
+  // Right: 30 minutes. Bottom: 12 hours. Left, or alone: running seconds.
+  if(d.subdials==='Chronograph'){let marks=x>0?[30,10,20]:y<0?[12,3,6,9]:[60,15,30,45];g.font='bold .046px Arial';g.textBaseline='middle';marks.forEach((v,i)=>{let q=i*tau/marks.length;g.fillText(v,Math.sin(q)*R*.66,-Math.cos(q)*R*.66)});g.textBaseline='alphabetic'}
   g.restore()}
  let put=(text,font,size,y,room)=>{if(!text)return;g.font=font(size);let w=g.measureText(text).width;if(w>room)g.font=font(size*room/w);g.fillText(text,0,y)}
  put(d.brandText,s=>'bold '+s+'px Georgia',.155,low?-.43:-.39,.86)
@@ -169,7 +176,7 @@ export function bezel(kit){
   ring(r-.02,r-.6,base+1.5,2.5,mirror,.3)
   for(let i=0,n=90,m=(r+a)/2-.05;i<n;i++){let u=i*tau/n,o=box(m*Math.sin(u),m*Math.cos(u),base+2.82,.78,r-a-.95,.78,mirror,.05);o.rotation.order='ZYX';o.rotation.set(0,pi/4,-u)}
   return}
- if(type==='Tachymeter')ring(r-.05,r-.6,base+1.5,2.5,mirror,.4);else mesh(knurl(r,.42,96,2.5,.42,1.3),mirror,0,0,base+1.5)
+ if(type==='Tachymeter')ring(r-.05,r-.6,base+1.5,2.5,mirror,.4);else mesh(knurl(r,.4,120,2.5,.42,1.3),mirror,0,0,base+1.5)
  ring(r-.3,r-.64,base+2.62,.66,mirror,.12)
  let insert=printed('insert',[a,r,type,d.bezel,d.bezelColor,d.bezelColor2],g=>bezelArt(g,d,(a+.3)/(r-.62)),2560)
  let slope=new T.RingGeometry(a+.3,r-.62,240,1),inner=slope.attributes.position,flat=slope.attributes.uv.clone();for(let i=0;i<=240;i++)inner.setZ(i,.32)
@@ -177,12 +184,20 @@ export function bezel(kit){
  mesh(slope,d.bezel==='Steel'&&type!=='GMT'?mat(0xffffff,1,.3,{map:insert,anisotropy:.7}):mat(0xffffff,0,.32,{map:insert,clearcoat:1,clearcoatRoughness:.03}),0,0,base+2.88)
  if(type==='Dive'){ring(.8,.6,base+3.05,.24,mirror,.05,0,(a+r)/2);pip(.62,base+3.04,0,(a+r)/2)}
 }
+// What the date magnifier shows: each pixel looks through the lens to the date disc, enlarged about the
+// line of sight through the lens centre, and stays clear where that misses the window.
+function lens(kit,x,y,z){
+ let {d,face,mesh,mat}=kit,map=dateMap(kit),m=mat(0xffffff,0,.6,{map})
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 lensAt,lensEye;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlensAt=position;lensEye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
+  s.fragmentShader='varying vec3 lensAt,lensEye;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 look=lensAt-lensEye;vec2 q=lensAt.xy/1.5+look.xy/look.z*${(face-.42-z).toFixed(3)};if(look.z>=0.||abs(q.x)>1.3||abs(q.y)>1.)discard;diffuseColor*=texture2D(map,q/vec2(2.6,2.)+.5);`)}
+ let o=mesh(new T.PlaneGeometry(3.3,2.6),m,x,y,z);o.castShadow=false;o.receiveShadow=false;o.userData.viewOnly=true}
 export function crystal(kit){
  let {d,a,top,ring,mesh,box,glass,edge}=kit,c=a-.22,sag=d.crystal==='Domed'?1.15:.3,lift=d.crystal==='Box'?1.1:0
  let rim=ring(a+.01,a-.42,top-.6+lift/2,1.2+lift,edge,.22);rim.userData.solid=true
  mesh(dome(c,sag),glass,0,0,top-.16+lift).renderOrder=5
  let at=d.magnifier==='On'&&datePos(d)
- if(at){let [x,y]=at;box(x,y,top-.16+lift+sag*(1-(x*x+y*y)/(c*c))+.12,3.6,2.9,.5,glass,.24).renderOrder=6}
+ if(at){let [x,y]=at;box(x,y,top-.16+lift+sag*(1-(x*x+y*y)/(c*c))+.12,3.6,2.9,.5,glass,.24).renderOrder=6;lens(kit,x,y,top-.2+lift+sag*(1-(x*x+y*y)/(c*c)))}
 }
 export function crown(kit){
  let {d,r,rc,base,box,mesh,metal,mirror,flank,brushed}=kit,k=d.crownD/6.6,e=d.crownD/2-3.3,h=d.crownL,z=base-2.9,on=(g,m,x)=>mesh(g.rotateY(pi/2),m,x,0,z)
@@ -190,9 +205,10 @@ export function crown(kit){
   let g=new T.Shape(),y0=3.7+e;g.moveTo(r-3,s*y0);g.lineTo(r+1.5,s*y0);g.quadraticCurveTo(r+2.35,s*(y0+.05),r+2.25,s*(y0+1));g.bezierCurveTo(r+2,s*(6.6+e),rc*Math.cos(.42)+1.1,s*(rc*Math.sin(.42)-1.6+e),rc*Math.cos(.5),s*rc*Math.sin(.5));g.lineTo(r-4,s*(7+e));g.closePath()
   mesh(extrude(g,4.6,.32),[brushed,flank],0,0,base-5.1)}
  let body=h-.65
- on(tube(2.5*k,0,1.6,.1,64),metal,r);on(knurl(3.42*k,.4,Math.round(32*k),body,.42,1.6),mirror,r+.375+body/2)
+ on(tube(2.5*k,0,3.2,.1,64),metal,r-.8);on(knurl(3.3*k,.38,Math.round(32*k),body,.42,1.6),mirror,r+.375+body/2)
  on(revolve([[0,-.3],[2.86*k,-.3],[2.86*k,.06],[2.5*k,.2],[0,.3]],.1,96),flank,r+h-.25)
- for(let s of [-1,1])box(r+h+.06,s*.62*k,z,.16,.34,1.9*k,mirror,.06).rotation.x=s*.43
+ if(d.crownText)engraveCrown(kit,r+h+.07,z,k)
+ else for(let s of [-1,1])box(r+h+.06,s*.62*k,z,.16,.34,1.9*k,mirror,.06).rotation.x=s*.43
  if(d.pushers==='On')for(let s of [-1,1]){
   let u=s*pusherAngle(d)*rad,at=(q,x,len,m,b)=>mesh(tube(q,0,len,b,64).rotateY(pi/2),m,Math.cos(u)*x,Math.sin(u)*x,z).rotation.z=u
   at(1.75,r+.3,1.6,metal,.15);at(1.15,r+1.4,2.4,mirror,.05);at(1.75,r+2.8,1.5,mirror,.3)}
@@ -209,7 +225,7 @@ export function solidBack(kit){
 }
 // Engraving around the caseback ring. Canvas spans the ring, outer is its radius in mm.
 export function backArt(g,d,outer){
- let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))]
- g.fillStyle=isLight('#'+METALS[d.caseMetal][0].toString(16).padStart(6,'0'))?'#1b1c1ee0':'#d5d7dae0';g.textAlign='center';g.textBaseline='middle';g.font='600 '+1.15/outer+'px Arial'
+ let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))],size=Math.min(1.15*d.engraveSize,tau*13.6/chars.length*1.25)
+ g.fillStyle=engraveInk(d);g.textAlign='center';g.textBaseline='middle';g.font=engraveFont(d,size/outer)
  for(let c of chars){g.fillText(c,0,-(13.1+outer)/2/outer);g.rotate(tau/chars.length)}
 }

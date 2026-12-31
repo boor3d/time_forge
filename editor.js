@@ -17,7 +17,7 @@ function settle(x){
 // Fills settings that an older file does not have.
 function complete(x){return x&&typeof x==='object'&&!Array.isArray(x)&&'D' in x?{...defaults,...x}:x}
 const shown={
- bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
+ backCenter:d=>d.back==='Solid',bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
  dialColor:d=>d.dial==='Custom',dateDay:d=>d.date!=='None',magnifier:d=>d.date!=='None',accentColor:d=>d.accent==='Custom',gmtHour:d=>d.gmtHand==='On',
  secondHand:d=>d.subdials!=='Small seconds',strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
 const kind=k=>{let [,t,a]=F[k];return typeof t==='number'?'number':a?.type||'choice'}
@@ -74,7 +74,7 @@ function report(){
  for(let b of $('checks').querySelectorAll('button'))b.onclick=()=>select(b.dataset.g)
 }
 
-const LOOK=Object.keys(groups).filter(g=>g!=='Movement').flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','lugDrop','crownD','crownL','brandText','line1','line2','backText','hour','minute','second','gmtHour','dateDay','wrist'].includes(k))
+const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay','wrist'].includes(k)&&kind(k)!=='text')
 const PRESETS={
  Blackwater:{band:'Rubber'},
  Polar:{dial:'Frost',marker:'Baton',lumeColor:'#2a333d',handMetal:'Black'},

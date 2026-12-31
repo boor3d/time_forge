@@ -61,6 +61,7 @@ export function studioRenderer(panel){
  dome.shadow.radius=0;dome.position.set(0,0,120)
  // Shadow maps cover this radius in mm. Smaller is sharper.
  function reach(R){for(const l of [key,dome]){const c=l.shadow.camera;if(c.right===R)continue;c.left=c.bottom=-R;c.right=c.top=R;c.updateProjectionMatrix()}}
+ const dim=on=>{scene.environmentIntensity=on?.035:1;key.intensity=on?.02:2.1}
  let angle=0
  const Y=new T.Vector3(0,1,0),aim=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3()
  // Place the key light, optionally at a random point of its softbox so shadows get a real penumbra.
@@ -113,5 +114,5 @@ export function studioRenderer(panel){
  function turn(a){angle=a;scene.environmentRotation.y=a;render()}
  // A still image waits for the full quality result.
  function shot(){if(dirty)quick();while(n<goal)refine();present();return renderer.domElement.toDataURL('image/png')}
- return {scene,camera,renderer,render,resize,turn,shot,reach,onrender:f=>hook=f,progress:()=>dirty?0:n/goal}
+ return {scene,camera,renderer,render,resize,turn,shot,reach,dim,onrender:f=>hook=f,progress:()=>dirty?0:n/goal}
 }

@@ -3,14 +3,14 @@ import * as T from 'three'
 import {revolve,tube,extrude,brush} from './shapes.js'
 import {METALS,isLight} from './watchparts.js'
 const pi=Math.PI,tau=pi*2
-const STEP=5.24,CLASP=17.5
+const STEP=5.24,CLASP=17.5,FIRST=5.6 // link pitch, half the clasp, centre of the first link
 // Length along the band, from the lugs, that the short view keeps.
-export const SHORT=9*STEP
+export const SHORT=FIRST+8*STEP
 
 // Curve of one half, in the plane through 12 and 6 o'clock. It leaves the lugs almost flat, bends most
 // at the side of the wrist and meets the other half at the clasp. Metal bracelets come in whole links.
 export function wristPath(d){
- const y0=d.D/2-.85,z0=d.H/2-4-2.94,a=.155,wish=(d.wrist+14)/2-y0,links=Math.max(8,Math.round((wish-CLASP+STEP/2)/STEP)),S=CLASP+links*STEP-STEP/2,N=600,h=S/N
+ const y0=d.D/2-.85,z0=d.H/2-4-2.94,a=.155,wish=(d.wrist+14)/2-y0,links=Math.max(7,Math.round((wish-CLASP-FIRST+STEP/2)/STEP)),S=CLASP+FIRST+links*STEP-STEP/2,N=600,h=S/N
  function trace(m){
   const w=u=>.35+Math.exp(-(((u-m)/.2)**2));let total=0
   for(let i=0;i<N;i++)total+=w((i+.5)/N)
@@ -37,7 +37,7 @@ function hide(g){
 }
 
 export function strap(kit){
- const {d,r,w,base,top,box,mesh,mat,metal,brushed,mirror,rubber,dark,printed}=kit,{W,band}=d,path=wristPath(d),{S,at}=path
+ const {d,r,rc,w,base,top,box,mesh,mat,metal,brushed,mirror,rubber,dark,printed}=kit,{W,band}=d,path=wristPath(d),{S,at}=path
  const end=kit.short?Math.min(SHORT,S-CLASP):S,half=s=>w-.16-d.taper/2*Math.min(1,Math.max(0,s)/(S-CLASP))
  const slab=(lo,hi,e)=>b=>[[-b,lo+e],[-b,hi-e],[-b+e,hi],[b-e,hi],[b,hi-e],[b,lo+e],[b-e,lo],[-b+e,lo]]
  // Sweeps a cross-section along the curve from s0 to s1. corners(b,s) returns [across, thickness] pairs.
@@ -81,7 +81,11 @@ export function strap(kit){
   for(let i=0;i<4;i++)lay(mesh(new T.CircleGeometry(.62,24),dark),1,S+9+i*5.6-(i>0?0:.4),2*hi-lo+.135)}
 
  // Solid end pieces fill the space between the lugs.
- const endLink=j=>box(0,j*(r-1.85),base-3.29,W-.32,4,3,metal,.45)
+ // They follow the round case on the inside, and the centre runs on to meet the first link.
+ const endLink=j=>{const b=w-.16,R=rc+.06,p=at(1.9),in1=b*.47
+  for(const [x0,x1,y1,m] of [[-b,-in1-.04,r+2.05,brushed],[-in1,in1,r+(band==='Oyster'||band==='Steel'?3.6:2.05),metal],[in1+.04,b,r+2.05,brushed]]){
+   const g=new T.Shape(),n=16;for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;g[i?'lineTo':'moveTo'](x,j*Math.sqrt(R*R-x*x))}g.lineTo(x1,j*y1);g.lineTo(x0,j*y1);g.closePath()
+   mesh(extrude(g,3,.22),m,0,0,p.z-1.35)}}
  if(band==='Rubber'||band==='Leather'){
   const lo=band==='Rubber'?-2:-1.2,thin=s=>1-.45*Math.min(1,Math.max(0,s)/30)
   if(band==='Leather'){rubber.bumpMap=kit.fixed('hide',hide,512);rubber.bumpScale=1.4;rubber.roughness=.62}
@@ -114,16 +118,16 @@ export function strap(kit){
  for(const j of [-1,1]){
   endLink(j)
   for(let i=0;i<path.links;i++){
-   const s=i*STEP;if(s>end-STEP/2+.1)break
+   const s=FIRST+i*STEP;if(s>end-STEP/2+.1)break
    const xw=2*half(s),link=(x,o,width,depth,m,b=.38,len=STEP-.08)=>block(j,s+o,x,width,len,depth,m,b)
    if(band==='Jubilee'){
-    for(const k of [-1,1])link(k*xw*.385,0,xw*.225,3.75,brushed)
-    for(const k of [-1,0,1])for(const o of [-1.31,1.31])link(k*xw*.182,o,xw*.176,4.1,mirror,.6,STEP/2-.07)
+    for(const k of [-1,1])link(k*xw*.385,0,xw*.225,2.9,brushed)
+    for(const k of [-1,0,1])for(const o of [-1.31,1.31])link(k*xw*.182,o,xw*.176,3.2,mirror,.6,STEP/2-.07)
    }else{
-    for(const k of [-1,1])link(k*xw*.365,0,xw*.26,3.75,brushed)
-    link(0,s+STEP*.8>S-CLASP?0:1.58,xw*.46,4.03,metal)}
+    for(const k of [-1,1])link(k*xw*.365,0,xw*.26,2.9,brushed)
+    link(0,s+STEP*.8>S-CLASP?0:1.58,xw*.46,3.15,metal)}
    // Link screws show on the edge of the bracelet.
-   if(i)for(const k of [-1,1]){lay(mesh(pin,mirror),j,s,0,k*(xw*.495+.01));lay(box(0,0,0,.05,1,.17,dark,.01),j,s,0,k*(xw*.495+.05)).rotation.x+=i*1.1}
+   for(const k of [-1,1]){lay(mesh(pin,mirror),j,s,0,k*(xw*.495+.01));lay(box(0,0,0,.05,1,.17,dark,.01),j,s,0,k*(xw*.495+.05)).rotation.x+=i*1.1}
   }}
- if(!kit.short)clasp(half(S)+.35,2.35)
+ if(!kit.short)clasp(half(S)+.35,2)
 }

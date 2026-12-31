@@ -62,15 +62,15 @@ function hands(d,a,lume,red){
   if(d.hands==='Dauphine')return `M0 ${b>0?-b:1.6}L${j*1.5} ${-h*.2-(b>0?.4:0)}L0 ${-h}L${-j*1.5} ${-h*.2-(b>0?.4:0)}Z`
   if(d.hands==='Leaf')return `M0 ${-b}C${j*2.4} ${-h*.3} ${j*1.6} ${-h*.7} 0 ${-h}C${-j*1.6} ${-h*.7} ${-j*2.4} ${-h*.3} 0 ${-b}Z`
   return `M${-j} ${-b}H${j}V${-h+1.9}L0 ${-h}L${-j} ${-h+1.9}Z`}
- if(d.gmtHand==='On')s+=G(`rotate(${d.gmtHour*15})`,R(-.17,-a*.8+2.6,.34,a*.8-1.6,red)+P(`M-1.15 ${-a*.8+2.6}h2.3L0 ${-a*.8}Z`,red))
+ if(d.gmtHand==='On')s+=G(`rotate(${(d.gmtHour+d.minute/60)*15})`,R(-.17,-a*.8+2.6,.34,a*.8-1.6,red)+P(`M-1.15 ${-a*.8+2.6}h2.3L0 ${-a*.8}Z`,red))
  for(let n of [0,1]){
   let h=a*(n?d.minLen:d.hourLen)/100,w=(n?1.32:1.66)*d.handW,turn=n?d.minute*6:(d.hour%12+d.minute/60)*30
   if(d.hands==='Mercedes'&&!n){let q=1.72*d.handW,c=h*.62;s+=G(`rotate(${turn})`,R(-.42*d.handW,-c,.84*d.handW,c+1,H)+P(`M${-.6*d.handW} ${-c-q+.2}h${1.2*d.handW}L0 ${-h}Z`,H)+C(0,-c,q-.17,lume,H,.34)+[0,120,240].map(k=>`<path d="M0 ${-c}v${-q}" transform="rotate(${k} 0 ${-c})" stroke="${H}" stroke-width=".26"/><rect x="-.13" y="${-c-q}" width=".26" height="${q}" transform="rotate(${k} 0 ${-c})" fill="${H}"/>`).join(''));continue}
   s+=G(`rotate(${turn})`,P(shape(h,w,-1,1),H)+P(shape(h-.8,w,1.65,.6),lume))}
  if(d.subdials==='Small seconds'){let [[x,y,q]]=subdialsAt(d);s+=G(`translate(${x} ${-y}) rotate(${d.second*6})`,R(-.1,-q*.85,.2,q*1.1,red)+C(0,0,.32,H))}
  else{
-  subdialsAt(d).forEach(([x,y,q],i)=>s+=G(`translate(${x} ${-y}) rotate(${[52,0,-34][i]})`,R(-.1,-q*.85,.2,q*1.1,H)+C(0,0,.32,H)))
-  if(d.secondHand!=='None')s+=G(`rotate(${d.second*6}) scale(1 ${secondReach(a)})`,R(-.085,-13.6,.17,18,red)+(d.secondHand==='Lollipop'?C(0,-11,.68,lume,red,.24):''))}
+  subdialsAt(d).forEach(([x,y,q],i)=>s+=G(`translate(${x} ${-y}) rotate(${[0,0,d.second*6][i]})`,R(-.1,-q*.85,.2,q*1.1,H)+C(0,0,.32,H)))
+  if(d.secondHand!=='None')s+=G(`rotate(${d.subdials==='Chronograph'?0:d.second*6}) scale(1 ${secondReach(a)})`,R(-.085,-13.6,.17,18,red)+(d.secondHand==='Lollipop'?C(0,-11,.68,lume,red,.24):''))}
  return s+C(0,0,.83,H)}
 export function front(d,dims){
  let {D,L,W}=d,r=D/2,w=W/2,s=''
