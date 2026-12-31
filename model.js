@@ -129,13 +129,39 @@ function view(name){
  controls.target.set(0,0,0);camera.position.set(...pos).normalize().multiplyScalar(Math.max(134,116/camera.aspect));controls.update();render()}
 const caster=new T.Raycaster(),aim=(x,y)=>{caster.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera);return caster}
 function layerOf(o){while(o&&!parts.includes(o))o=o.parent;return parts.indexOf(o)}
+// Front-most mesh at each point of an n by n grid over the box. Every triangle is visited once, which
+// stays quick on detailed meshes where casting a ray per point takes seconds.
+function nearest(meshes,[x0,y0,x1,y1],n){
+ let best=new Array(n*n).fill(null),depth=new Float64Array(n*n),m=new T.Matrix4(),p=new T.Vector4(),view=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+ for(let object of meshes){
+ let {geometry:geo,material}=object,pos=geo.attributes.position,index=geo.index,count=pos.count,sx=new Float64Array(count),sy=new Float64Array(count),iw=new Float64Array(count)
+ m.multiplyMatrices(view,object.matrixWorld)
+ for(let i=0;i<count;i++){p.set(pos.getX(i),pos.getY(i),pos.getZ(i),1).applyMatrix4(m);iw[i]=p.w>camera.near?1/p.w:0
+ sx[i]=((p.x/p.w+1)/2-x0)/(x1-x0)*n-.5;sy[i]=((1-p.y/p.w)/2-y0)/(y1-y0)*n-.5}
+ let flip=object.matrixWorld.determinant()<0?-1:1,side=[material].flat()[0].side===T.DoubleSide?0:[material].flat()[0].side===T.BackSide?-flip:flip
+ for(let t=0,total=index?index.count:count;t+2<total;t+=3){
+ let a=index?index.getX(t):t,b=index?index.getX(t+1):t+1,c=index?index.getX(t+2):t+2
+ if(!iw[a]||!iw[b]||!iw[c])continue
+ let i0=Math.max(0,Math.ceil(Math.min(sx[a],sx[b],sx[c]))),i1=Math.min(n-1,Math.floor(Math.max(sx[a],sx[b],sx[c])));if(i0>i1)continue
+ let j0=Math.max(0,Math.ceil(Math.min(sy[a],sy[b],sy[c]))),j1=Math.min(n-1,Math.floor(Math.max(sy[a],sy[b],sy[c])));if(j0>j1)continue
+ // y points down here, so triangles facing the camera have a negative area.
+ let area=(sx[b]-sx[a])*(sy[c]-sy[a])-(sx[c]-sx[a])*(sy[b]-sy[a]);if(!area||area*side>0)continue
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+ let u=((sx[b]-i)*(sy[c]-j)-(sx[c]-i)*(sy[b]-j))/area,v=((sx[c]-i)*(sy[a]-j)-(sx[a]-i)*(sy[c]-j))/area,w=1-u-v
+ if(u<0||v<0||w<0)continue
+ let d=u*iw[a]+v*iw[b]+w*iw[c],cell=j*n+i;if(d<=depth[cell])continue
+ let point=new T.Vector3()
+ for(let [q,k] of [[a,u],[b,v],[c,w]])point.addScaledVector(new T.Vector3().fromBufferAttribute(pos,q),k*iw[q]/d)
+ point.applyMatrix4(object.matrixWorld)
+ if(tools.removed(point))continue
+ depth[cell]=d;best[cell]={object,point}}}}
+ return best.filter(Boolean)}
 function pick([x0,y0,x1,y1],n=24){
  camera.updateMatrixWorld();root.updateMatrixWorld(true)
  let solid=[],counts={},layers={},centre=new T.Vector3(),hits=0
  root.traverse(o=>{if(o.isMesh&&o.visible&&(o.userData.solid||!o.material.transparent))solid.push(o)})
- for(let i=0;i<n;i++)for(let j=0;j<n;j++){
- let hit=aim(x0+(x1-x0)*(i+.5)/n,y0+(y1-y0)*(j+.5)/n).intersectObjects(solid,false).find(h=>!tools.removed(h.point));if(!hit)continue
- let g=hit.object.userData.group,l=layerOf(hit.object);counts[g]=(counts[g]||0)+1;layers[l]=(layers[l]||0)+1;centre.add(hit.point);hits++}
+ for(let {object,point} of nearest(solid,[x0,y0,x1,y1],n)){
+ let g=object.userData.group,l=layerOf(object);counts[g]=(counts[g]||0)+1;layers[l]=(layers[l]||0)+1;centre.add(point);hits++}
  if(!hits)return null
  // Pin the box to the surface it was drawn on, and to that layer when the view is exploded.
  let normal=camera.getWorldDirection(new T.Vector3()),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,centre.divideScalar(hits)),layer=+Object.keys(layers).sort((a,b)=>layers[b]-layers[a])[0]
