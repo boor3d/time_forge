@@ -8,6 +8,7 @@ def kind(field):
  _,x,*a=field
  return a[0]['type'] if isinstance(a[0],dict) else 'choice' if isinstance(x,str) else 'number'
 groups=json.loads((root/'groups.json').read_text(encoding='utf-8'))
+layout=json.loads((root/'layout.json').read_text(encoding='utf-8'))
 def valid(d):
  if not isinstance(d,dict) or d.keys()!=spec.keys():return False
  for k,(_,x,*a) in spec.items():
@@ -43,7 +44,7 @@ def read_changes(rows,allowed):
   out[k]=y
  return out,problems
 def page():
- return (root/'ui.html').read_text(encoding='utf-8').replace('__EDITOR__',(root/'editor.js').read_text(encoding='utf-8')).replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__ASSISTANT__',(root/'assistant.js').read_text(encoding='utf-8')).replace('__AREAS__',(root/'areas.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__GROUPS__',json.dumps(groups)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
+ return (root/'ui.html').read_text(encoding='utf-8').replace('__EDITOR__',(root/'editor.js').read_text(encoding='utf-8')).replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__ASSISTANT__',(root/'assistant.js').read_text(encoding='utf-8')).replace('__AREAS__',(root/'areas.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__GROUPS__',json.dumps(groups)).replace('__LAYOUT__',json.dumps(layout)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
 def clean_env():
  """Drop API credentials so chat uses the signed-in plan, never metered API billing."""
  # PSMODULEPATH inherited from PowerShell 7 breaks the installers, which run in Windows PowerShell.

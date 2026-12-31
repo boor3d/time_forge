@@ -1,0 +1,24 @@
+{
+"families": {
+"Body": ["Case", "Crown", "Bezel", "Crystal", "Back"],
+"Face": ["Dial", "Markers", "Hands"],
+"Wear": ["Strap"],
+"Detail": ["Engraving"],
+"Inside": ["Movement"]
+},
+"sections": {
+"Size": ["D", "L", "H", "lugDrop", "crownD", "crownL", "aperture", "markerSize", "W", "taper"],
+"Style": ["bezelType", "crystal", "magnifier", "marker", "hands", "band", "back"],
+"Material and colour": ["caseMetal", "caseFinish", "bezel", "bezelColor", "bezelColor2", "dial", "dialColor", "dialFinish", "lumeColor", "handMetal", "strapColor", "stitchColor"],
+"Position and controls": ["crownAt", "guards", "pushers"],
+"Hand proportions": ["hourLen", "minLen", "handW"],
+"Seconds and GMT hands": ["secondHand", "accent", "accentColor", "gmtHand"],
+"Track, date and sub-dials": ["track", "date", "dateDay", "subdials"],
+"Text": ["brandText", "line1", "line1Color", "line2", "printTone"],
+"What it says, by place": ["backText", "backCenter", "sideText", "ringText", "crownText"],
+"Lettering": ["engraveFont", "engraveFill", "engraveSize"],
+"Time shown in the picture": ["hour", "minute", "second", "gmtHour"],
+"Gear teeth": ["barrel", "centerPin", "center", "thirdPin", "third", "fourthPin", "fourth", "escapePin"],
+"Winding": ["turns"]
+}
+}

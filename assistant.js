@@ -5,7 +5,7 @@ const at=(id,v)=>{let e=$(id),n=Number(v);if(v===''||!Number.isFinite(n))throw E
 const named=(list,v)=>{let f=list.find(x=>x.toLowerCase()===String(v).trim().toLowerCase());if(!f)throw Error('there is no "'+v+'"');return f}
 const several=v=>String(v).split(',').filter(x=>x.trim()).map(x=>named(PARTS,x))
 const hide=list=>{hiddenParts=new Set(list);applyHidden()}
-const views={Studio:'Studio',Front:'Front',Crown:'Crown',"9 o'clock side":null,Back:'Back',Exploded:'Layers'},drawings=['Plan','Dial','Section','Movement']
+const views={Studio:'Studio',Front:'Front',Crown:'Crown',"9 o'clock side":null,Back:'Back',Exploded:'Layers'},drawings=['Front','Dial','Section','Gears']
 const exports={'3D model GLB':'glb','Picture PNG':'shot','Drawing SVG':'svg','Case SCAD':'scad','Fit STL':'stl','Design file JSON':'save'}
 const version=v=>versions.find(x=>x.name===named(versions.map(x=>x.name),v))
 // `design` tools return a new design for the person to review. The others act straight away and are all harmless to repeat or reverse.
@@ -19,6 +19,7 @@ const TOOLS={
  redo:{about:'Redo the last undone change.',run:()=>{if($('redo').disabled)throw Error('there is nothing to redo');$('redo').click()}},
  view:{about:'Turn the 3D watch. Use it to show the place you changed. Crown looks at the side at 3 and Back at the caseback.',values:()=>Object.keys(views),run:v=>{v=named(Object.keys(views),v);if(!viewer())throw Error('3D is not available');if(!active)choose.click();if(views[v])$(views[v]).click();else viewer().view('Side')}},
  drawing:{about:'Open a flat drawing instead of the 3D view.',values:()=>drawings,run:v=>$('tab'+drawings.indexOf(named(drawings,v))).click()},
+ step:{about:'Switch the side panel. Start has styles and saved designs, Design the settings, Check the problems and measurements, Export the files.',values:()=>['Start','Design','Check','Export'],run:v=>showStep(named(['Start','Design','Check','Export'],v).toLowerCase())},
  open_part:{about:'Open the settings of a part so the person can adjust them.',values:()=>Object.keys(groups),run:v=>select(named(Object.keys(groups),v))},
  hide_parts:{about:'Hide parts in the 3D view, for example to look at what is under them.',value:'part names separated by commas',run:v=>hide([...hiddenParts,...several(v)])},
  only_parts:{about:'Show only these parts in the 3D view.',value:'part names separated by commas',run:v=>{let keep=several(v);if(!keep.length)throw Error('no part was named');hide(PARTS.filter(g=>!keep.includes(g)))}},
