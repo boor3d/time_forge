@@ -50,6 +50,7 @@
 "strapColor":["Strap colour","#15171a",{"type":"color"}],
 "stitchColor":["Stitch or stripe","#c9b48a",{"type":"color"}],
 "taper":["Taper mm",3,0,5,0.5],
+"wrist":["Wrist size mm",175,150,210,5],
 "back":["Caseback","Exhibition","Exhibition","Solid"],
 "backText":["Engraving","BP–01 · AUTOMATIC",{"type":"text","max":24}],
 "barrel":["Barrel",96,60,120,1],

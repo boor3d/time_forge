@@ -74,7 +74,7 @@ function report(){
  for(let b of $('checks').querySelectorAll('button'))b.onclick=()=>select(b.dataset.g)
 }
 
-const LOOK=Object.keys(groups).filter(g=>g!=='Movement').flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','lugDrop','crownD','crownL','brandText','line1','line2','backText','hour','minute','second','gmtHour','dateDay'].includes(k))
+const LOOK=Object.keys(groups).filter(g=>g!=='Movement').flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','lugDrop','crownD','crownL','brandText','line1','line2','backText','hour','minute','second','gmtHour','dateDay','wrist'].includes(k))
 const PRESETS={
  Blackwater:{band:'Rubber'},
  Polar:{dial:'Frost',marker:'Baton',lumeColor:'#2a333d',handMetal:'Black'},

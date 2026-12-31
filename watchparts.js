@@ -2,7 +2,7 @@
 // d (design), a (dial radius), face (dial height), mesh/box/disk/ring/poly helpers and named materials.
 import * as T from 'three'
 import {FontLoader} from 'three/addons/loaders/FontLoader.js'
-import {revolve,tube,knurl,extrude,brush,dome} from './shapes.js'
+import {revolve,tube,knurl,extrude,brush,dome,ridge} from './shapes.js'
 import typeface from 'three/examples/fonts/helvetiker_bold.typeface.json'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const font=new FontLoader().parse(typeface)
@@ -26,6 +26,7 @@ export const printHex=d=>({White:'#f3f4ed',Black:'#161f2d',Gold:'#d9b26a'})[d.pr
 // Date window centre and sub-dial centres, in mm from the dial centre (y up)
 export function datePos(d){let a=d.aperture/2,k=a-4.6;return {"3 o'clock":[a-3.1,0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-a+2.9]}[d.date]}
 export function subdialsAt(d){let a=d.aperture/2,R=a*.2;return d.subdials==='None'?[]:d.subdials==='Small seconds'?[[0,-a*.47,a*.23]]:[[a*.47,0,R],[0,-a*.47,R],[-a*.47,0,R]]}
+export const dialHoles=d=>{let at=datePos(d);return [...subdialsAt(d).map(([x,y,r])=>({x,y,r:r-.06})),...(at?[{x:at[0],y:at[1],w:2.6,h:2}]:[])]}
 export const skipMarker=(d,i)=>d.date==="3 o'clock"&&i===3||d.date==="6 o'clock"&&i===6
 
 function numeral(kit,text,size,x,y,z,turn=0){
@@ -62,7 +63,7 @@ export const secondReach=a=>Math.min(1,(a-1.2)/13.6)
 export function hands(kit){
  let {d,a,face,poly,box,disk,ring,pip,mesh,trim,lume,red}=kit
  let turns=[-(d.hour%12+d.minute/60)*30*rad,-d.minute*6*rad]
- for(let n of [0,1]){
+ for(let n of [0,1])kit.turning(n?'minute':'hour',()=>{
   let h=a*(n?d.minLen:d.hourLen)/100,wide=(n?1.36:1.7)*d.handW,hub=n?1.05:1.25,z=face+(n?.94:.62),turn=turns[n],part=(pts,m=trim,up=0,t=.17,b=.05)=>poly(pts,z+up,t,m,b).rotation.z=turn
   ring(hub,.3,z+.085,.19,trim,.05)
   if(d.hands==='Mercedes'&&!n){
@@ -70,38 +71,49 @@ export function hands(kit){
    part([[-stem,.4],[stem,.4],[stem,c-R+.2],[-stem,c-R+.2]]);part([[-stem*1.3,c+R-.2],[stem*1.3,c+R-.2],[.05,h],[-.05,h]])
    ring(R,R-.34,z+.085,.19,trim,.05,x,y);disk(R-.3,z+.07,.1,lume,x,y)
    for(let k=0;k<3;k++){let q=turn+k*tau/3;box(x-Math.sin(q)*R*.45,y+Math.cos(q)*R*.45,z+.09,.24,R*.9,.17,trim).rotation.z=q}
-   continue}
+   return}
+  if(d.hands==='Dauphine'||d.hands==='Leaf'){
+   // Dress hands are solid metal with a centre ridge, one flank catching the light at a time.
+   let j=wide/2,leaf=d.hands==='Leaf',half=leaf?handOutline('Leaf',h,wide,1,-1).slice(0,15):[[.02,-1.6],[j*1.7,h*.2],[.02,h]]
+   mesh(ridge(half,.05,.22,leaf),trim,0,0,z).rotation.z=turn;return}
   if(d.hands==='Sword'||d.hands==='Mercedes'){
    let j=wide/2,q=Math.max(.12,j-.2)
    part([[-j*.5,.4],[j*.5,.4],[j*.62,2],[j,2.9],[j,h-1.9],[.07,h-.08],[-.07,h-.08],[-j,h-1.9],[-j,2.9],[-j*.62,2]],trim,0,.17,.06)
-   part([[-q,3.15],[q,3.15],[q,h-2],[0,h-.72],[-q,h-2]],lume,.13,.07,.025);continue}
+   part([[-q,3.15],[q,3.15],[q,h-2],[0,h-.72],[-q,h-2]],lume,.13,.07,.025);return}
   part(handOutline(d.hands,h,wide,1,-1));part(handOutline(d.hands,h,wide,.67,1.65),lume,.13,.07,.02)
- }
- if(d.gmtHand==='On'){
+ })
+ if(d.gmtHand==='On')kit.turning('gmt',()=>{
   let h=a*.8,turn=-d.gmtHour*15*rad,z=face+.48
   poly([[-.17,-1],[.17,-1],[.17,h-2.6],[-.17,h-2.6]],z,.08,red,.02).rotation.z=turn
-  poly([[-1.15,h-2.6],[1.15,h-2.6],[0,h]],z,.08,red,.02).rotation.z=turn}
+  poly([[-1.15,h-2.6],[1.15,h-2.6],[0,h]],z,.08,red,.02).rotation.z=turn})
  let u=-d.second*6*rad
- if(d.secondHand!=='None'&&d.subdials!=='Small seconds'){
+ if(d.secondHand!=='None'&&d.subdials!=='Small seconds')kit.turning('second',()=>{
   // Small dials get a shorter hand so the tip clears the dial ring.
   let k=secondReach(a),hand=(pts,z,h,m,b)=>poly(pts.map(([x,y])=>[x,y*k]),z,h,m,b).rotation.z=u,ball=d.secondHand==='Lollipop'
   hand([[-.17,-4.4],[.17,-4.4],[ball?.09:.045,ball?10.1:13.6],[ball?-.09:-.045,ball?10.1:13.6]],face+1.28,.1,red,.025)
   hand([[-.42,-4.7],[.42,-4.7],[.3,-2.2],[-.3,-2.2]],face+1.27,.13,red,.04)
   if(ball){hand([[-.085,11.9],[.085,11.9],[.045,13.6],[-.045,13.6]],face+1.28,.1,red,.02)
    let x=-11*k*Math.sin(u),y=11*k*Math.cos(u);ring(.98,.68,face+1.34,.15,red,.04,x,y);pip(.7,face+1.3,x,y)}
-  disk(.78,face+1.36,.22,red)}
+  disk(.78,face+1.36,.22,red)})
  else disk(.78,face+1.2,.4,trim)
  for(let [i,[x,y,R]] of subdialsAt(d).entries()){
   let q=d.subdials==='Small seconds'?u:[-.9,0,.6][i],m=d.subdials==='Small seconds'?red:trim
   box(x-Math.sin(q)*R*.3,y+Math.cos(q)*R*.3,face+.2,.2,R*1.1,.08,m).rotation.z=q;disk(.32,face+.22,.16,m,x,y)}
  mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+1.46)
 }
+// Snailed floor a little below the dial, with a polished chamfer round the edge.
+export function subdialWells(kit,base){
+ let {d,face,mesh,trim}=kit
+ for(let [x,y,R] of subdialsAt(d)){
+  mesh(brush(new T.RingGeometry(.05,R,96,1),'round'),base,x,y,face-.16)
+  mesh(revolve([[R-.1,-.17],[R+.05,-.17],[R+.05,.03],[R-.02,.03]],.02,96),trim,x,y,face)}
+}
 export function dateWindow(kit){
  let at=datePos(kit.d);if(!at)return
  let {d,face,box,mesh,mat,trim,printed}=kit,[x,y]=at
  let map=printed('date',[d.dateDay],g=>{g.fillStyle='#f6f4ec';g.fillRect(-1,-1,2,2);g.fillStyle='#14171b';g.textAlign='center';g.textBaseline='middle';g.font='bold 1.25px Arial';g.scale(.8,1);g.fillText(d.dateDay,0,.08)},256)
- mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face+.03)
- for(let s of [-1,1]){box(x,y+s*1.05,face+.08,2.86,.14,.14,trim);box(x+s*1.36,y,face+.08,.14,2.2,.14,trim)}
+ mesh(new T.PlaneGeometry(2.6,2),mat(0xffffff,0,.6,{map}),x,y,face-.2)
+ for(let s of [-1,1]){box(x,y+s*1.09,face-.03,2.98,.2,.34,trim,.07);box(x+s*1.4,y,face-.03,.2,2.38,.34,trim,.07)}
 }
 // Dial base under the print. Sunburst is brushed metal, matte is paint. Ink stays painted unless smoked.
 export function dialBase({d,mat,grain}){
@@ -186,57 +198,6 @@ export function crown(kit){
   at(1.75,r+.3,1.6,metal,.15);at(1.15,r+1.4,2.4,mirror,.05);at(1.75,r+2.8,1.5,mirror,.3)}
 }
 export const pusherAngle=d=>Math.asin((d.crownD/2+6.15)/(d.D/2))/rad
-// Sweeps a cross-section along the hanging curve of a strap. corners(b) returns [across, thickness] pairs.
-function sweep(kit,j,corners,m){
- let {d,r,w,base,mesh}=kit,y=r-.85,z=base-2.94,pts=[],uvs=[],idx=[],N=56,c
- for(let n=0;n<=N;n++){
-  let l=n*36/N,t=.16+l/53,Y=y-3+53*(Math.sin(t)-Math.sin(.16)),Z=z+.5+53*(Math.cos(t)-Math.cos(.16)),b=w-.18-d.taper/2*Math.min(l/30,1)
-  let ring=corners(b);c=ring.length
-  for(let [x,q] of ring){pts.push(x,j*(Y+q*Math.sin(t)),Z+q*Math.cos(t));uvs.push(x/b/2+.5,l/36)}
-  if(n)for(let a=0;a<c;a++){let h=n*c+a,f=n*c+(a+1)%c;idx.push(h-c,h,f,f,f-c,h-c)}
- }
- for(let a=1;a<c-1;a++)idx.push(0,a,a+1,N*c,N*c+a+1,N*c+a)
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(idx);geo.computeVertexNormals();m.side=T.DoubleSide
- return mesh(geo,m,0,0,0)
-}
-export function strap(kit){
- let {d,r,w,base,top,box,mat,metal,brushed,mirror,rubber,printed}=kit,{W,band}=d
- let slab=(lo,hi,e)=>b=>[[-b,lo+e],[-b,hi-e],[-b+e,hi],[b-e,hi],[b,hi-e],[b,lo+e],[b-e,lo],[-b+e,lo]]
- let thread=mat(d.stitchColor,.02,.8),weave,cloth
- if(band==='Mesh'){
-  let map=printed('mesh',[],g=>{g.fillStyle='#777';g.fillRect(-1,-1,2,2);for(let i=0;i<8;i++)for(let k=0;k<8;k++){let x=(i+(k%2)/2)/4-1,y=k/4-1;g.save();g.translate(x+.12,y+.12);g.rotate(k%2?.6:-.6);g.fillStyle='#fff';g.fillRect(-.13,-.05,.26,.1);g.fillStyle='#bbb';g.fillRect(-.13,.02,.26,.03);g.restore()}},512)
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(4,7);weave=mat(METALS[d.caseMetal][1],1,.34,{map})}
- if(band==='NATO'){
-  let map=printed('nato',[d.strapColor,d.stitchColor],g=>{g.fillStyle=d.strapColor;g.fillRect(-1,-1,2,2);g.fillStyle=d.stitchColor;g.fillRect(-.42,-1,.24,2);g.fillRect(.18,-1,.24,2);g.fillStyle='#0002';for(let i=0;i<160;i++)g.fillRect(-1,i/80-1,2,.005)},1024)
-  cloth=mat(0xffffff,.02,.85,{map})
-  box(0,0,-top-.75,W-.4,d.L-6,1.1,cloth,.3)}
- for(let j of [-1,1]){
-  if(band==='Rubber'){
-   sweep(kit,j,slab(-2,1.99,.49),rubber)
-   for(let k of [-1,1])sweep(kit,j,b=>[[-.5,1.86],[-.5,2.08],[-.3,2.3],[.3,2.3],[.5,2.08],[.5,1.86],[.3,1.72],[-.3,1.72]].map(([x,q])=>[k*b*.62+x,q]),rubber)
-   continue}
-  if(band==='Leather'){
-   sweep(kit,j,b=>[[-b,-1.2],[-b,.75],[-b*.86,1.1],[-b*.5,1.95],[b*.5,1.95],[b*.86,1.1],[b,.75],[b,-1.2]],rubber)
-   for(let k of [-1,1])for(let n=0;n<17;n++){
-    let l=1.6+n*2.05,t=.16+l/53,Y=r-3.85+53*(Math.sin(t)-Math.sin(.16)),Z=base-2.44+53*(Math.cos(t)-Math.cos(.16)),b=w-.18-d.taper/2*Math.min(l/30,1),q=1.13
-    box(k*b*.88,j*(Y+q*Math.sin(t)),Z+q*Math.cos(t),.28,1.25,.22,thread).rotation.x=-j*t}
-   continue}
-  if(band==='NATO'){sweep(kit,j,slab(-.2,1,.2),cloth);continue}
-  if(band==='Mesh'){sweep(kit,j,slab(-1.1,1.1,.4),weave);box(0,j*(r-.9),base-3.2,W-.32,3.6,3.2,metal,.45);continue}
-  let y=r-.85,z=base-2.94
-  for(let i=0;i<9;i++){
-   let t=.155+i*.098,step=5.24,xw=W-.32-Math.min(d.taper,i*.58*d.taper/3)
-   function link(x,offset,width,depth,m,b=.38,len=step-.08){let q=box(x,j*(y+Math.cos(t)*offset),z-Math.sin(t)*offset,width,len,depth,m,b);q.rotation.x=-j*t}
-   if(band==='Jubilee'){
-    for(let k of [-1,1])link(k*xw*.385,0,xw*.225,3.75,brushed)
-    for(let k of [-1,0,1])for(let o of [-1.31,1.31])link(k*xw*.182,o,xw*.176,4.1,mirror,.6,step/2-.07)
-   }else{
-    for(let k of [-1,1])link(k*xw*.365,0,xw*.26,3.75,brushed)
-    link(0,1.58,xw*.46,4.03,metal)}
-   if(!i)box(0,j*(y-1),z-.35,xw,4,3,metal,.45)
-   y+=Math.cos(t)*step;z-=Math.sin(t)*step
-  }}
-}
 export function solidBack(kit){
  let {d,top,lathe,ring,mesh,mat,box,turned,mirror,printed}=kit,ink=isLight('#'+METALS[d.caseMetal][0].toString(16).padStart(6,'0'))?'#1b1c1ee0':'#d5d7dae0'
  let plate=lathe([[0,-top+.12],[13.4,-top+.12],[13.4,-top+1.5],[0,-top+1.5]],turned,.1);plate.geometry=brush(plate.geometry,'round');ring(13.2,12.7,-top+.14,.3,mirror,.08)
