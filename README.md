@@ -17,10 +17,12 @@ Open Atelier3D.html in a current WebGL 2 browser for local design. No install or
 ## Inspect the watch
 Drag to orbit, scroll or pinch to zoom and right-drag to pan. Studio restores the camera. Front, Crown and Back are inspection presets. Move Light to turn the simulated studio reflections. Explode separates the design layers. Spread lets you adjust that separation. Return to Studio before exporting an assembled design. Changing a preset preserves your physical dimensions. Open Plan, Dial, Section and Movement for drawings and gear ratios.
 
+The view sharpens for a moment after you stop moving: up to 96 frames are averaged into soft shadows, contact shading and clean edges. Slower graphics hardware uses 32. PNG always waits for the finished image.
+
 PNG captures the current transparent view. GLB exports the styled model with its current separation, converted from mm to meters. The viewing environment is separate, so lighting can vary by viewer. The solid STL and SCAD wrist blanks are independent manufacturing studies. Their proportions follow the dimension controls, with simplified lugs, crown and case. They exclude the decorative features. The caseback display is an artistic indication of gears. Gear pitch calculations are in Movement. The illustrated gears are not a functional arrangement. The band is a partial length study without a clasp. Fit, optical effects, contact, physical finish and water resistance are unverified.
 
 ## Source
-model.js is the editable 3D source. engine.js is bundled with Three.js 0.169.0 and its license is included. To rebuild after editing the renderer run npm install three@0.169.0 esbuild then npx esbuild model.js --bundle --minify --outfile=engine.js. studio.py serves ui.html with the engine, SCAD template and fields embedded. The packaged standalone copy is a snapshot.
+model.js is the editable 3D source, shapes.js holds its geometry helpers and render.js the studio lighting and progressive renderer. engine.js is bundled with Three.js 0.169.0 and its license is included. To rebuild after editing the renderer run npm install three@0.169.0 esbuild then npx esbuild model.js --bundle --minify --outfile=engine.js. studio.py serves ui.html with the engine, SCAD template and fields embedded. The packaged standalone copy is a snapshot.
 # Atelier • BP–01
 Unzip this folder first. Use Python 3.10+ on a personal desktop. No Python packages required.
 
