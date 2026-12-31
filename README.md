@@ -2,7 +2,7 @@
 
 ## Windows quick start
 Double-click **TimeForge.cmd** inside this folder. No npm build needed.
-- **1** starts the local editor with Codex design chat. Requires Python 3.10+ and a current Codex CLI for chat. Use **6** once to sign in with ChatGPT. Leave the terminal open. Enter sends a message, Shift+Enter starts a new line. Only Apply changes the watch. The tab holds your conversation in memory. The last 12 entries (up to 1,600 characters each) accompany your current design. New chat clears that context. Save design stores parameters only.
+- **1** starts the local editor with Codex design chat. Requires Python 3.10+ and a current Codex CLI for chat. Use **6** once to sign in with ChatGPT. Leave the terminal open. Enter sends a message, Shift+Enter starts a new line. Only Apply changes the watch. The tab holds your conversation in memory. The last 12 entries (up to 1,600 characters each) accompany your current design. You can keep editing while Codex answers. Its proposal then changes only the fields it touched. A message that fails returns to the box so you can send it again. New chat clears that context. Save design stores parameters only.
 - **2 / 3** start or resume Codex in the project. **4 / 5** start or resume Claude Code in the project. Use **7** for Claude subscription login. If prompted for login, finish it and select the desired session again. Coding agents can modify files with their own permission controls. They do not see unsaved browser edits. Save the design JSON into this folder and name it in your prompt to work with it. Rebuild the standalone page with `py -3 build.py` after editing sources.
 - **8** opens the offline editor. No sign-in needed.
 

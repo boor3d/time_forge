@@ -12,6 +12,17 @@ def valid(d):
    if y not in a:return False
   elif type(y) not in (float,int) or not a[0]<=y<=a[1] or abs(round(y/a[2])*a[2]-y)>1e-7:return False
  return True
+def settle(d):
+ """Round proposed numbers to each field's step and name any value outside its limits."""
+ if not isinstance(d,dict) or d.keys()!=spec.keys():raise ValueError('Codex returned an incomplete design. Send again.')
+ out=dict(d)
+ for k,(label,x,*a) in spec.items():
+  if isinstance(x,str):continue
+  y=d[k]
+  if type(y) not in (float,int) or not a[0]<=y<=a[1]:raise ValueError(f'{label} must be between {a[0]} and {a[1]}. Codex proposed {y}.')
+  out[k]=round(round(y/a[2])*a[2],6)
+ if not valid(out):raise ValueError('Codex proposed an option this design does not have. Try rewording.')
+ return out
 def page():
  return (root/'ui.html').read_text(encoding='utf-8').replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
 def run(args,**kw):
@@ -21,19 +32,25 @@ def status():
  if not cli:return 'CLI missing'
  r=run([cli,'login','status'])
  return 'ChatGPT' if not r.returncode and 'using chatgpt' in (r.stdout+r.stderr).lower() else 'Run codex login with ChatGPT'
+def failure(r):
+ """Codex logs retries as errors too, so its last ERROR line is the actual reason."""
+ lines=[l[6:].strip() for l in r.stderr.splitlines() if l.startswith('ERROR:') and 'Reconnecting' not in l]
+ return 'Codex: '+lines[-1][:300] if lines else 'Codex failed. Check CLI version, network and usage limits.'
 def propose(d,q,history):
+ if not cli:raise ValueError('Codex CLI not found. Install it, then restart Time Forge.')
  if status()!='ChatGPT':raise ValueError('Sign in with codex login using ChatGPT first.')
  props={k:({'type':'string','enum':a} if isinstance(x,str) else {'type':'number'}) for k,(_,x,*a) in spec.items()}
  def obj(p):return dict(type='object',properties=p,required=list(p),additionalProperties=False)
  schema=obj({'design':obj(props),'note':{'type':'string'}})
  with tempfile.TemporaryDirectory() as tmp:
   p=Path(tmp);(p/'schema.json').write_text(json.dumps(schema))
-  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps(dict(fields=spec,history=history,current=d,request=q))
-  r=run([cli,'exec','--ignore-user-config','--ephemeral','--sandbox','read-only','--skip-git-repo-check','-c','features.shell_tool=false','--output-schema','schema.json','-o','answer.json','-'],cwd=tmp,input=prompt)
-  if r.returncode:raise ValueError('Codex failed. Check CLI version, network and usage limits. '+next((l[:160] for l in r.stderr.splitlines() if 'error:' in l.lower()),''))
+  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Stay within the field limits. If a request falls outside them, leave that field unchanged and state the limit in note. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+json.dumps(dict(fields=spec,history=history,current=d,request=q))
+  try:r=run([cli,'exec','--ignore-user-config','--ephemeral','--sandbox','read-only','--skip-git-repo-check','-c','features.shell_tool=false','--output-schema','schema.json','-o','answer.json','-'],cwd=tmp,input=prompt)
+  except subprocess.TimeoutExpired:raise ValueError('Codex took too long to answer. Send again.')
+  if r.returncode:raise ValueError(failure(r))
   result=json.loads((p/'answer.json').read_text(encoding='utf-8'))
   if not isinstance(result.get("note"),str):raise ValueError("Missing reply")
-  if not valid(result.get('design')):raise ValueError('Outside design bounds. Try a smaller change.')
+  result['design']=settle(result.get('design'))
   return result
 lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
