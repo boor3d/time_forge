@@ -54,7 +54,7 @@ function placeAreas(){
  let g=shape('g',{class:(c===chat?'on ':'')+(o.facing?'':'away')}),[x,y]=o.points.reduce((a,b)=>b[1]+b[0]<a[1]+a[0]?b:a)
  let tag=shape('g',{class:'tag',transform:'translate('+x+' '+y+')'})
  tag.append(shape('rect',{x:0,y:-20,width:22,height:20,rx:4}),shape('text',{x:11,y:-6,'text-anchor':'middle'},c.area.number))
- tag.onclick=()=>openChat(c)
+ tag.onclick=()=>{showChat(true);openChat(c)}
  g.append(shape('polygon',{points:o.points.map(p=>p.join()).join(' ')}),tag);overlay.append(g)}
  if(drag){let [a,b,u,v]=drag;overlay.append(shape('rect',{class:'draft',x:Math.min(a,u),y:Math.min(b,v),width:Math.abs(u-a),height:Math.abs(v-b)}))}
 }
@@ -81,7 +81,7 @@ overlay.onpointerup=()=>{
  let ranked=Object.keys(found.counts).sort((p,q)=>found.counts[q]-found.counts[p])
  setPicking(false)
  let c=newChat({number:++areaCount,pin:found.pin,groups:engravable(ranked.filter((g,i)=>!i||found.counts[g]>=found.hits*.03))})
- openChat(c,false);$('q').focus({preventScroll:innerWidth>820})
+ openChat(c,false);showChat(true);$('q').focus({preventScroll:innerWidth>820})
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&picking)setPicking(false)})
 
@@ -104,14 +104,14 @@ function renderChats(){
  if(!a)return
  $('partList').replaceChildren(...parts.map(g=>{let b=document.createElement('button'),on=a.groups.includes(g);b.textContent=g;b.className=on?'on':'';b.disabled=!!waiting;b.setAttribute('aria-pressed',on);b.onclick=()=>{a.groups=on?a.groups.filter(x=>x!==g):[...a.groups,g];discard();renderChats()};return b}))
  let names=areaFields(a).map(k=>F[k][0])
- $('scopeText').textContent=names.length?'This chat can only change: '+names.join(', ')+'.':'Nothing in this area has an editable setting. Select another part to include it.'
+ $('scopeText').title=names.join(', ');$('scopeText').textContent=names.length?'This chat can only change the parts marked below ('+names.length+' settings).':'Nothing in this area has an editable setting. Select another part to include it.'
  $('removeArea').disabled=!!waiting
 }
 click('pickArea',()=>setPicking(!picking));click('addArea',()=>setPicking(!picking))
 click('removeArea',()=>{let c=chat;chats.splice(chats.indexOf(c),1);openChat(chats[0])})
 if(v3)v3.onrender(()=>{if(active)placeAreas()})
 new ResizeObserver(placeAreas).observe($('viewport'));new ResizeObserver(placeAreas).observe($('art'))
-for(let b of $('tabs').children)b.addEventListener('click',()=>{if(picking)setPicking(false);placeAreas()})
+for(let b of $('tabs').querySelectorAll('button'))b.addEventListener('click',()=>{if(picking)setPicking(false);placeAreas()})
 Object.assign(window,{renderChats,placeAreas})
 renderChats();placeAreas()
 }

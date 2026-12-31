@@ -2,7 +2,7 @@
 
 ## Windows quick start
 Double-click **TimeForge.cmd** inside this folder. No npm build needed.
-- **1** starts the local editor with design chat. Requires Python 3.10+. In the chat, pick **Claude** or **Codex**. If it isn't ready, press the Install or Sign in button there and finish in the window that opens. Claude needs a paid Claude plan (the free plan doesn't include Claude Code), Codex uses your ChatGPT login. You can switch between them mid-conversation. Leave the terminal open. Enter sends a message, Shift+Enter starts a new line. Only Apply changes the watch. The tab holds your conversation in memory. The last 12 entries (up to 1,600 characters each) accompany your current design. You can keep editing while the model answers. Its proposal then changes only the fields it touched. A message that fails returns to the box so you can send it again. New chat clears that context. Save design stores parameters only.
+- **1** starts the local editor with design chat. Requires Python 3.10+. In the chat, pick **Claude** or **Codex**. If it isn't ready, press the Install or Sign in button there and finish in the window that opens. Claude needs a paid Claude plan (the free plan doesn't include Claude Code), Codex uses your ChatGPT login. You can switch between them mid-conversation. Leave the terminal open. Enter sends a message, Shift+Enter starts a new line. Only Apply changes the watch. The tab holds your conversation in memory. The last 12 entries (up to 1,600 characters each) accompany your current design. You can keep editing while the model answers. Its proposal then changes only the fields it touched. A message that fails returns to the box so you can send it again. New chat clears that context. Download under Export stores parameters only.
 - **What the chat can do.** The model sees every setting with its limits and current value, the design checks, saved versions and what you are looking at. It can change any setting, and it can also use the studio: turn the view, hide parts, explode or cut open the watch, start from a preset, save or load a version, undo and export. Design changes wait for Apply. View changes, saved versions, undo and exports happen straight away. If its answer would not work, for example because a setting is hidden by another one, it gets one chance to correct it.
 - **Engraving** covers the caseback ring, the centre of a solid caseback, the case side, the ring around the dial and the crown cap. It is lettering on the surface of the visual model, not a cut in the STL.
 - **Select area** lets you draw a box on the watch, in 3D or on a drawing. It opens a separate chat for that area that can only change the settings of the parts inside the box. The part buttons in the chat add or remove parts. Click a numbered box or its chat to return to it. Areas and their chats last until you close the tab. groups.json assigns each setting to a part.
@@ -17,26 +17,34 @@ The current Atelier 3D editor lives at the repository root. Open Atelier3D.html 
 
 Open Atelier3D.html in a current WebGL 2 browser for local design. No install or internet required for the standalone file. If a preview window blocks scripts, save the file first and open in a browser. For the local Codex bridge or direct STL rendering, run studio.py as described below. You can open version 1 design JSON files.
 
+## Workflow
+The panel on the right has four steps. You can move between them in any order.
+1. **Start** picks a style, reopens a saved design or opens a design file. A style changes the look and keeps your sizes and text.
+2. **Design** edits one part at a time. Click a part of the 3D watch or its name in the panel. Settings are grouped under headings such as Size or Text, and settings that do not apply stay hidden. For example, a custom colour appears after you choose Custom.
+3. **Check** lists design problems with a link to the part that fixes each one, plus the main measurements. The number on the step is how many problems are left.
+4. **Export** has every file you can make, with what each one is for.
+
+**Chat** opens the design chat beside the watch. **Save** (Ctrl+S) keeps the design under Start in this browser.
+
 ## Edit the watch
-Click any part of the 3D watch, or its name in the panel, to see its settings. The parts are Case, Crown, Bezel, Crystal, Dial, Markers, Hands, Strap, Back and Movement. Settings that do not apply to the current design stay hidden. For example, a custom colour appears after you choose Custom.
-- **Hide**, **Only this** and **Reset** act on the selected part. GLB export leaves out hidden parts.
+- **Hide**, **Only this** and **Reset** act on the selected part. Pictures and GLB follow what is shown, and Export says when parts are hidden, exploded or cut.
 - **Cutaway** slices the watch from the crown side. **Measure** gives the distance in mm between two points you click, always as assembled.
 - **Undo** and **Redo** hold 100 steps (Ctrl+Z, Ctrl+Shift+Z).
-- **Saved versions** keeps named designs in this browser, with a list of what differs from the current one. The current design is also restored when you reopen the editor. Use Save design for a file you can move or back up.
+- **Saved designs** under Start lists what differs from the current design. The current design is also restored when you reopen the editor. Use Download under Export for a file you can move or back up.
 - **Design checks** point out problems such as low contrast or a GMT bezel without a GMT hand. The case diameter limits the crystal, lug span and strap width, and the editor says when it holds one back.
 - Case SCAD and Fit STL include crown size and position, guards and pushers. They leave out lug curve, crystal shape and all styling.
 
 Design files from earlier versions still open. Missing settings use the defaults.
 
 ## Inspect the watch
-Drag to orbit, scroll or pinch to zoom and right-drag to pan. Studio restores the camera. Front, Crown and Back are inspection presets. Move Light to turn the simulated studio reflections. Explode separates the design layers. Spread lets you adjust that separation. Return to Studio before exporting an assembled design. Changing a preset preserves your physical dimensions. Open Plan, Dial, Section and Movement for drawings and gear ratios.
+Drag to orbit, scroll or pinch to zoom and right-drag to pan. Studio restores the camera. Front, Crown and Back are inspection presets. Move Light to turn the simulated studio reflections. Explode separates the design layers and shows a Spread slider to adjust that separation. Click it again to reassemble. Changing a preset preserves your physical dimensions. Open the Front, Dial, Section and Gears drawings for flat views and gear ratios.
 
 The view sharpens for a moment after you stop moving: up to 96 frames are averaged into soft shadows, contact shading and clean edges. Slower graphics hardware uses 32. PNG always waits for the finished image.
 
 PNG captures the current transparent view. GLB exports the styled model with its current separation, converted from mm to meters. The viewing environment is separate, so lighting can vary by viewer. The solid STL and SCAD wrist blanks are independent manufacturing studies. Their proportions follow the dimension controls, with simplified lugs, crown and case. They exclude the decorative features. The caseback display is an artistic indication of gears. Gear pitch calculations are in Movement. The illustrated gears are not a functional arrangement. The band is a partial length study without a clasp. Fit, optical effects, contact, physical finish and water resistance are unverified.
 
 ## Source
-model.js is the editable 3D source. It uses watchparts.js for the selectable parts, shapes.js for geometry helpers, render.js for the studio lighting and progressive renderer, plan.js for the 2D drawings and inspect.js for picking, cutaway and measuring. editor.js is the settings panel. fields.json lists every setting and groups.json maps each one to its part, so add new settings to both and the chat can use them. If a setting only matters when another one is set, add it to `shown` in editor.js. assistant.js holds the chat's list of studio actions, and engraving.js the engraved lettering. engine.js is bundled with Three.js 0.169.0 and its license is included. To rebuild after editing the renderer run npm install three@0.169.0 esbuild then npx esbuild model.js --bundle --minify --outfile=engine.js. studio.py serves ui.html with the engine, SCAD template and fields embedded. The packaged standalone copy is a snapshot.
+model.js is the editable 3D source. It uses watchparts.js for the selectable parts, shapes.js for geometry helpers, render.js for the studio lighting and progressive renderer, plan.js for the 2D drawings and inspect.js for picking, cutaway and measuring. editor.js is the settings panel. fields.json lists every setting and groups.json maps each one to its part, so add new settings to both and the chat can use them. layout.json sets the part families and the headings inside each part. Settings it does not list appear under More. If a setting only matters when another one is set, add it to `shown` in editor.js. assistant.js holds the chat's list of studio actions, and engraving.js the engraved lettering. engine.js is bundled with Three.js 0.169.0 and its license is included. To rebuild after editing the renderer run npm install three@0.169.0 esbuild then npx esbuild model.js --bundle --minify --outfile=engine.js. studio.py serves ui.html with the engine, SCAD template and fields embedded. The packaged standalone copy is a snapshot.
 # Atelier • BP–01
 Unzip this folder first. Use Python 3.10+ on a personal desktop. No Python packages required.
 
