@@ -166,12 +166,14 @@ click('ask',async()=>{
  let c=chat,sent=d,name=who(),history=c.turns.slice()
  discard();let entry=say('You',q);$('q').value='';setWaiting(c);note('Waiting for '+name+'…')
  try{
-  let x=await post('ask',{d:sent,q,history,provider:$('provider').value,...(c.area&&{area:c.area.groups})})
-  if(!valid(x.design))throw Error('Proposal out of range')
+  let ask=extra=>post('ask',{d:sent,q,history,provider:$('provider').value,tools:Assistant.tools(c.area),state:Assistant.state(c.area),...(c.area&&{area:c.area.groups}),...extra})
+  let x=await ask(),plan=Assistant.plan(x,sent)
+  // Let the model fix a reply that would not do what it says, once.
+  if(plan.problems.length){note(name+' is checking its answer…',c);x=await ask({retry:{answer:{note:x.note,changes:x.changes,actions:x.actions},problems:plan.problems}});plan=Assistant.plan(x,sent)}
+  let diff=Object.keys(plan.diff),done=Assistant.run(x.actions)
+  say(name,[x.note,...diff.map(k=>GROUPS[k]+' · '+F[k][0]+'   '+(d[k]===''?'none':d[k])+' → '+(plan.diff[k]===''?'none':plan.diff[k])),...plan.notes,...plan.problems,...done].join('\n'),c)
   // Hold only what the model changed, so applying it keeps edits made since, by hand or from another chat.
-  let diff=keys.filter(k=>x.design[k]!==sent[k]&&x.design[k]!==d[k])
-  say(name,[x.note,...diff.map(k=>F[k][0]+'   '+d[k]+' → '+x.design[k])].join('\n'),c)
-  c.pending=diff.length?Object.fromEntries(diff.map(k=>[k,x.design[k]])):null
+  c.pending=diff.length?plan.diff:null
   if(c===chat)$('review').hidden=!c.pending
   note('',c)
  }catch(e){
@@ -200,14 +202,14 @@ try{
  const spread=t=>{$('spread').value=t;$('spreadBox').hidden=!t;$('Layers').className=t?'on':'';$('Layers').setAttribute('aria-pressed',!!t);v3.explode(t/100);shownState()}
  for(let k of ['Studio','Front','Crown','Back'])click(k,()=>{spread(0);v3.view(k)})
  click('Layers',()=>{let on=!+$('spread').value;spread(on?100:0);v3.view(on?'Layers':'Studio')})
- $('Studio').click();$('spread').oninput=e=>{v3.explode(+e.target.value/100);shownState()};$('light').oninput=e=>v3.light(+e.target.value)
+ $('Studio').click();$('spread').oninput=e=>{if(+e.target.value)$('spreadBox').hidden=false;v3.explode(+e.target.value/100);shownState()};$('light').oninput=e=>v3.light(+e.target.value)
  // Exports come from the 3D view, so show it first if a drawing is open.
  const show3=()=>{if(!active){toggle(true);v3.build(d)}}
  click('shot',()=>{show3();let a=document.createElement('a');a.href=v3.shot();a.download='BP01.png';a.click()})
  click('glb',async()=>{try{show3();$('msg').textContent='Exporting…';download('study.glb',await v3.export3d());$('msg').textContent='GLB ready'}catch(e){$('msg').textContent=e.message}})
 }catch(e){console.error(e);toggle(false);for(let b of [choose,$('shot'),$('glb')])b.disabled=true;$('msg').textContent='3D requires WebGL 2. Plan editor available.'}
 </script>
-<script>__AREAS__</script><!--The MIT License
+<script>__ASSISTANT__</script><script>__AREAS__</script><!--The MIT License
 
 Copyright © 2010-2024 three.js authors
 

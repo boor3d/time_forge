@@ -23,19 +23,28 @@ def valid(d):
  return True
 def scad_values(d):
  return {**{k:d[k] for k in ['D','L','W','H','aperture','crownD','crownL']},'crownA':{"3 o'clock":0,"4 o'clock":-30,"9 o'clock":180}[d['crownAt']],'guards':int(d['guards']=='On'),'pushers':int(d['pushers']=='On')}
-def settle(d,name):
- """Round proposed numbers to each field's step and name any value outside its limits."""
- if not isinstance(d,dict) or d.keys()!=spec.keys():raise ValueError(name+' returned an incomplete design. Send again.')
- out=dict(d)
- for k,(label,x,*a) in spec.items():
-  if isinstance(x,str):continue
-  y=d[k]
-  if type(y) not in (float,int) or not a[0]<=y<=a[1]:raise ValueError(f'{label} must be between {a[0]} and {a[1]}. {name} proposed {y}.')
-  out[k]=round(round(y/a[2])*a[2],6)
- if not valid(out):raise ValueError(name+' proposed an option this design does not have. Try rewording.')
- return out
+def read_changes(rows,allowed):
+ """Turn proposed changes into exact setting values. Returns the good ones and, in words, what was wrong with the rest."""
+ out,problems={},[]
+ for row in rows:
+  k,y=row.get('setting'),row.get('value')
+  if k not in spec:problems.append(f'There is no setting called {k}.');continue
+  label,x,*a=spec[k];t=kind(spec[k]);where=f'{groups.get(k)} · {label} ({k})'
+  if k not in allowed:problems.append(f'{where} is outside the area of this chat.');continue
+  if t=='number':
+   try:y=float(y)
+   except (TypeError,ValueError):problems.append(f'{where} needs a number, not {y}.');continue
+   if not a[0]<=y<=a[1]:problems.append(f'{where} must be between {a[0]} and {a[1]}, not {y:g}.');continue
+   y=round(round(y/a[2])*a[2],6);y=int(y) if y==int(y) else y
+  else:
+   y=str(y)
+   if t=='choice':y=next((o for o in a if o.lower()==y.strip().lower()),y)
+  if not valid({**{n:f[1] for n,f in spec.items()},k:y}):
+   problems.append(f'{where} cannot be "{y}". '+(f'It allows {", ".join(dict.fromkeys(a))}.' if t=='choice' else f'It allows up to {a[0]["max"]} characters.' if t=='text' else 'Use #rrggbb.'));continue
+  out[k]=y
+ return out,problems
 def page():
- return (root/'ui.html').read_text(encoding='utf-8').replace('__EDITOR__',(root/'editor.js').read_text(encoding='utf-8')).replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__AREAS__',(root/'areas.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__GROUPS__',json.dumps(groups)).replace('__LAYOUT__',json.dumps(layout)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
+ return (root/'ui.html').read_text(encoding='utf-8').replace('__EDITOR__',(root/'editor.js').read_text(encoding='utf-8')).replace('__ENGINE__',(root/'engine.js').read_text(encoding='utf-8')).replace('__ASSISTANT__',(root/'assistant.js').read_text(encoding='utf-8')).replace('__AREAS__',(root/'areas.js').read_text(encoding='utf-8')).replace('__FIELDS__',json.dumps(spec)).replace('__GROUPS__',json.dumps(groups)).replace('__LAYOUT__',json.dumps(layout)).replace('__SCAD__',json.dumps((root/'case.scad').read_text(encoding='utf-8'))).replace('__TOKEN__',token)
 def clean_env():
  """Drop API credentials so chat uses the signed-in plan, never metered API billing."""
  # PSMODULEPATH inherited from PowerShell 7 breaks the installers, which run in Windows PowerShell.
@@ -83,7 +92,7 @@ def ask_codex(cli,prompt,schema,tmp):
  return json.loads((tmp/'answer.json').read_text(encoding='utf-8'))
 def ask_claude(cli,prompt,schema,tmp):
  # The schema goes in the prompt: as an argument it would pass through cmd.exe, which mangles quotes.
- prompt+='\nReply with one JSON object only, no other text. In design include only the settings you change. Schema of all allowed settings: '+json.dumps(schema)
+ prompt+='\nReply with one JSON object only, no other text. Schema: '+json.dumps(schema)
  r=run([cli,'-p','--output-format','json','--tools','','--safe-mode','--strict-mcp-config','--no-session-persistence','--model','sonnet','--system-prompt','You are a watch design assistant.'],cwd=tmp,input=prompt)
  try:x=json.loads(r.stdout)
  except ValueError:raise ValueError('Claude failed. Check that Claude Code is up to date. '+r.stderr.strip()[:300])
@@ -91,25 +100,52 @@ def ask_claude(cli,prompt,schema,tmp):
  if x.get('is_error') or r.returncode:raise ValueError('Claude: '+(text[:300] or 'no answer'))
  try:return json.loads(text[text.index('{'):text.rindex('}')+1])
  except ValueError:return {'note':text}
-def propose(d,q,history,area=None,provider='codex'):
+BRIEF="""You are the design assistant inside Time Forge, a watch CAD studio. You work with one person on one watch, the BP-01. You see its complete state below and you control the studio through settings and actions.
+
+How to answer
+- Work out what the person wants to see on the watch, then find every setting that has to change to get there. One request often needs several: the main setting, the ones it depends on, and any that would now clash.
+- settings lists every setting by part, with its label, current value and what it allows. noEffectNow in state lists the ones that do nothing at the moment and what would make them count. If you use one, change what it needs too.
+- actions lists what you can do in the studio besides settings: turn the view, hide parts, start from a preset, save a version, export and so on. After a visible change, turn the view to where it can be seen if it is not already there.
+- If something has no exact setting, use the closest one that does the job and say so. If nothing comes close, say plainly what the studio cannot do and what you can offer instead. Never claim a change that is not in changes or actions.
+- If a request leaves details open, make a tasteful choice that suits this watch and mention it. Ask only when a wrong guess would waste the person's time, such as the words for an engraving.
+- Answer questions from the state below, with no changes. Look at designChecks too: do not create new problems, and offer to fix one if it matters to the request.
+
+What you return
+- note: a short, friendly reply in plain words. Say what will change and why, not setting names or a list of values, because the studio lists those itself.
+- changes: only the settings to change, each as setting (its key) and value. Leave it empty when nothing changes. The person reviews them and presses Apply, so say what you propose, not that it is done. Earlier proposals may have been rejected, so trust the current values.
+- actions: each as name and value. They run as soon as you answer.
+
+Facts about this studio
+- All sizes are in mm. Text has a maximum length. Colours are #rrggbb. A custom colour also needs its matching choice set to Custom.
+- Engraving is lettering cut into metal: the caseback ring, the caseback centre, the case side opposite the crown, the ring around the dial and the crown cap. One lettering style, fill and size applies to all of them. Printed dial text is separate, under Dial. Keep an engraving's wording exactly as the person gave it.
+- For a 4 Hz movement keep center/thirdPin * third/fourthPin = 60 and fourth/escapePin = 16.
+- This is a visual design study. Do not promise water resistance, strength or that it can be manufactured.
+"""
+def propose(d,q,history,area=None,provider='codex',tools=(),state_now=None,retry=None):
  name=NAMES[provider];ready=state(provider)
  if ready!='ready':raise ValueError(name+(' is not installed.' if ready=='missing' else ' is not signed in.')+' Use the button above the chat.')
- props={k:({'type':'string','enum':a} if kind(spec[k])=='choice' else {'type':'number' if kind(spec[k])=='number' else 'string'}) for k,(_,x,*a) in spec.items() if area is None or groups.get(k) in area}
+ allowed=[k for k in spec if area is None or groups.get(k) in area]
  def obj(p):return dict(type='object',properties=p,required=list(p),additionalProperties=False)
- schema=obj({**({'design':obj(props)} if props else {}),'note':{'type':'string'}})
- scope=''
+ def rows(key,names,value):return dict(type='array',items=obj({key:{'type':'string','enum':names},'value':value})) if names else dict(type='array',maxItems=0,items=obj({key:{'type':'string'},'value':{'type':'string'}}))
+ schema=obj({'note':{'type':'string'},'changes':rows('setting',allowed,{'anyOf':[{'type':'string'},{'type':'number'}]}),'actions':rows('name',[t['name'] for t in tools],{'type':'string'})})
+ settings={}
+ for k in spec:
+  label,_,*a=spec[k];t=kind(spec[k]);e={'label':label,'now':d[k]}
+  e.update({'min':a[0],'max':a[1],'step':a[2]} if t=='number' else {'allowed':list(dict.fromkeys(a))} if t=='choice' else a[0])
+  settings.setdefault(groups.get(k,'Other'),{})[k]=e
+ facts=dict(settings=settings,state=state_now or {},actions=list(tools),conversation=history,request=q)
  if area is not None:
-  scope='The user drew a box on the watch around these parts: '+(', '.join(area) or 'none')+'. This chat is only about that area, so read words like this, it or here as those parts. The only settings you can change are '+(', '.join(props)+', and design must hold exactly those' if props else 'none')+'. If the request needs any other setting, leave it alone and say in note which part it belongs to, so the user can add that part to the area. '
+  facts['area']='The person drew a box on the watch around these parts: '+(', '.join(area) or 'none')+'. This chat is only about that area, so read words like this, it or here as those parts. You can only change '+(', '.join(allowed) or 'nothing')+'. If the request needs any other setting, leave it alone and say which part it belongs to, so the person can add that part to the area.'
+ if retry:facts['yourFirstAnswer']=retry['answer'];facts['problemsWithIt']=retry['problems'];facts['whatNow']='The person has not seen your first answer. Give a complete corrected answer to the request. If a problem cannot be fixed, be open about it in note.'
+ prompt=BRIEF+'\n'+json.dumps(facts,ensure_ascii=False)
  with tempfile.TemporaryDirectory() as tmp:
-  prompt='BP01 watch assistant. Respond conversationally in note. For questions return the unchanged current design. For edits propose a complete design based on current values. Earlier proposals may have been rejected. Treat current as authoritative. Never assume a proposal was applied. Never use tools or files. Keep all unspecified values. Stay within the field limits. If a request falls outside them, leave that field unchanged and state the limit in note. Explain briefly in note, no claim of manufacturability. Fields are label, default, then allowed choices or min,max,step or a type. Colors are #rrggbb and text has a maximum length. A custom color only shows when the matching choice is Custom, so set both. For 4 Hz keep center/thirdPin * third/fourthPin =60 and fourth/escapePin=16. '+scope+json.dumps(dict(fields=spec,history=history,current=d,request=q))
   try:result=(ask_claude if provider=='claude' else ask_codex)(find(provider),prompt,schema,Path(tmp))
   except subprocess.TimeoutExpired:raise ValueError(name+' took too long to answer. Send again.')
-  if not isinstance(result.get("note"),str):raise ValueError("Missing reply")
-  # An area chat can only touch its own fields, whatever the model returns.
-  if area is not None:result['design']={**d,**{k:v for k,v in (result.get('design') or {}).items() if k in props}}
-  elif provider=='claude':result['design']={**d,**(result.get('design') or {})}
-  result['design']=settle(result.get('design'),name)
-  return result
+ if not isinstance(result.get('note'),str):raise ValueError(name+' sent an empty reply. Send again.')
+ def items(key):return [x for x in result.get(key) or [] if isinstance(x,dict)]
+ changes,problems=read_changes(items('changes'),allowed)
+ known={t['name'] for t in tools}
+ return dict(note=result['note'],changes={k:v for k,v in changes.items() if v!=d[k]},actions=[dict(name=x['name'],value=str(x.get('value') or '')) for x in items('actions') if x.get('name') in known][:12],problems=problems)
 lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
  def reply(self,data,typ='application/json',code=200):
@@ -122,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!=url or self.headers.get('X-Studio')!=token:return self.send_error(403)
   try:
    n=int(self.headers['Content-Length'])
-   if not 0<n<96000:raise ValueError('Request size')
+   if not 0<n<200000:raise ValueError('Request size')
    x=json.loads(self.rfile.read(n))
    if self.path=='/status':return self.reply({n:state(n) for n in NAMES})
    if self.path=='/connect':
@@ -144,8 +180,11 @@ class Handler(BaseHTTPRequestHandler):
    area=x.get('area')
    if area is not None and (not isinstance(area,list) or len(area)>12 or any(not isinstance(g,str) or len(g)>20 for g in area)):raise ValueError('Invalid area')
    if x.get('provider') not in NAMES:raise ValueError('Invalid provider')
+   tools,retry=x.get('tools',[]),x.get('retry')
+   if not isinstance(tools,list) or len(tools)>60 or any(not isinstance(t,dict) or not isinstance(t.get('name'),str) for t in tools):raise ValueError('Invalid actions')
+   if retry is not None and (not isinstance(retry,dict) or not {'answer','problems'}<=retry.keys()):raise ValueError('Invalid retry')
    if not lock.acquire(False):raise ValueError('Still answering the last message')
-   try:self.reply(propose(x['d'],x['q'],history,area,x['provider']))
+   try:self.reply(propose(x['d'],x['q'],history,area,x['provider'],tools,x.get('state'),retry))
    finally:lock.release()
   except Exception as e:self.reply({'error':str(e)},code=400)
 if __name__=='__main__':
