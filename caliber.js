@@ -69,7 +69,7 @@ export function caliber(d){
  const turned=new Set(['barrel','centre'])
  const phase=(from,to)=>{const a=byId[from],b=byId[to],al=Math.atan2(b.y-a.y,b.x-a.x);b.phase=al+pi+pi/b.teeth-(a.phase-al)*a.teeth/b.teeth}
  for(const [a,b] of [['barrel','centrePinion'],['centreWheel','thirdPinion'],['thirdWheel','fourthPinion'],['fourthWheel','escapePinion'],['cannonPinion','minuteWheel'],['minutePinion','hourWheel'],['rotorGear','reverserA'],['reverserA','reverserB'],['reverserPinionA','reductionWheel'],['reductionWheel','reverserPinionB'],['reductionPinion','ratchet'],['ratchet','crownWheel']])phase(a,b)
- const stem={x0:-PLATE,x1:-7,y:0,h:-.1,r:.6}
+ const stem={x0:-PLATE,x1:-7,y:0,h:.5,r:.6}
  const jewels=['third','fourth','escape','pallet','balance','reduction','reverserA','reverserB'].map(k=>({id:k,x:A[k].x,y:A[k].y}))
  const escapeAxis=line*rad
  // Turns per hour of the centre is 1 by design. The train then sets how fast the balance has to beat.
