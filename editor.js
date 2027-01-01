@@ -20,6 +20,7 @@ const shown={
  backCenter:d=>d.back==='Solid',bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
  dialColor:d=>d.dial==='Custom',dateDay:d=>d.date!=='None',magnifier:d=>d.date!=='None',accentColor:d=>d.accent==='Custom',gmtHour:d=>d.gmtHand==='On',
  secondHand:d=>d.subdials!=='Small seconds',...Object.fromEntries(['barrel','centerPin','center','thirdPin','third','fourthPin','fourth','escapePin','turns','amplitude','balanceI','lift'].map(k=>[k,d=>d.calibre==='Own design'])),
+ rotorMetal:d=>['Openworked','Solid'].includes(d.rotor)||d.rotor==='Standard'&&d.calibre==='Own design',
  strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
 const kind=k=>{let [,t,a]=F[k];return typeof t==='number'?'number':a?.type||'choice'}
 

@@ -1,4 +1,4 @@
-// The look of the movement: bridges, finishing, jewels, screws and rotor, drawn on the wheels from caliber.js.
+// The look of our own movement: bridges, finishing, jewels, screws and rotor, drawn on the wheels from caliber.js.
 // Everything sits in a frame seen from the caseback, x right, y up, z rising from the main plate toward the viewer.
 import * as T from 'three'
 import {caliber,outline,PLATE,DIAL_SIDE} from './caliber.js'
@@ -6,16 +6,16 @@ import {revolve,tube,extrude,brush} from './shapes.js'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const ROTORS={Gold:0xe2ad5c,Steel:0xd2d2d1,Black:0x2a2c30}
 
-const arcs=(path,{start,segs})=>{let at=start;path.moveTo(...start);for(const {to,c,ccw} of segs){if(c)path.absarc(...c,Math.hypot(at[0]-c[0],at[1]-c[1]),Math.atan2(at[1]-c[1],at[0]-c[0]),Math.atan2(to[1]-c[1],to[0]-c[0]),!ccw);else path.lineTo(...to);at=to}return path}
-const round=(x,y,r)=>{const h=new T.Path();h.absarc(x,y,r,0,tau,false);return h}
-const polar=(r,deg)=>[r*Math.cos(deg*rad),r*Math.sin(deg*rad)]
+export const arcs=(path,{start,segs})=>{let at=start;path.moveTo(...start);for(const {to,c,ccw} of segs){if(c)path.absarc(...c,Math.hypot(at[0]-c[0],at[1]-c[1]),Math.atan2(at[1]-c[1],at[0]-c[0]),Math.atan2(to[1]-c[1],to[0]-c[0]),!ccw);else path.lineTo(...to);at=to}return path}
+export const round=(x,y,r)=>{const h=new T.Path();h.absarc(x,y,r,0,tau,false);return h}
+export const polar=(r,deg)=>[r*Math.cos(deg*rad),r*Math.sin(deg*rad)]
 // Openings between the spokes of a wheel.
-function crossings(shape,out,hub,n,t){
+export function crossings(shape,out,hub,n,t){
  for(let i=0;i<n;i++){const a=i/n*tau,b=(i+1)/n*tau,o=Math.asin(t/out),q=Math.asin(Math.min(.95,t/hub)),h=new T.Path();if(b-a<2*q+.05)continue
   h.absarc(0,0,out,a+o,b-o,false);h.absarc(0,0,hub,b-q,a+q,true);h.closePath();shape.holes.push(h)}
  return shape}
 // Lays texture coordinates flat over a part, in mm divided by size.
-function flat(geo,size,turn=0){
+export function flat(geo,size,turn=0){
  const p=geo.attributes.position,u=geo.attributes.uv,c=Math.cos(turn),s=Math.sin(turn),tan=new Float32Array(p.count*4),n=geo.attributes.normal,N=new T.Vector3(),X=new T.Vector3()
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);u.setXY(i,(x*c+y*s)/size,(-x*s+y*c)/size)
   N.fromBufferAttribute(n,i);X.set(c,s,0).addScaledVector(N,-(c*N.x+s*N.y));if(X.lengthSq()<1e-5)X.set(0,0,1);X.normalize();tan.set([X.x,X.y,X.z,1],i*4)}
@@ -32,9 +32,10 @@ const perlageMap=g=>{const N=1024,im=g.createImageData(N,N),n=12,s=N/n,R=s*.72;f
  const [dx,dy]=hit||[1,0],l=Math.hypot(dx,dy)||1;im.data.set([127.5+127.5*dx/l,127.5-127.5*dy/l,Math.min(1,l/R*3)*255,255],4*(y*N+x))}
  g.putImageData(im,0,0)}
 
-export function movement(kit){
- const {d,mesh,mat,turning,fixed,forged,printed,chrome,steel,dark}=kit,c=caliber(d),{byId:P,axes:A}=c,sig=[d.barrel,d.centerPin,d.center,d.thirdPin,d.third,d.fourthPin,d.fourth,d.escapePin]
- const make=(id,fn)=>forged('mv-'+id,[],fn),part=(id,fn)=>forged('mv-'+id,sig,fn)
+// Materials and small parts that every movement shares. `make` keeps a shape until the design needs another one.
+export function workshop(kit){
+ const {d,mesh,mat,fixed,forged,chrome,steel,dark}=kit
+ const make=(id,fn)=>forged('mv-'+id,[],fn)
  const geneva=mat(0xd9d8d5,1,.24,{normalMap:fixed('geneva',genevaMap,1024),anisotropy:.55}),plate=mat(0xcfcdc9,1,.3,{anisotropyMap:fixed('perlage',perlageMap,1024),anisotropy:.65})
  const gilt=mat(0xdca95b,1,.25,{anisotropy:.6}),snail=mat(0xd4d4d3,1,.2,{anisotropy:.85}),violet=mat(0x9c3b4a,1,.26,{anisotropy:.5}),blued=mat(0x1d378c,1,.18),ruby=mat(0xa8062f,0,.05,{clearcoat:1}),heavy=mat(ROTORS[d.rotorMetal],1,.3,{anisotropy:.45}),post=mat(0xb9b9b8,1,.42),inlay=mat(0xd9a650,1,.35)
  const lift=(o,h)=>{o.position.z=h;return o}
@@ -44,6 +45,48 @@ export function movement(kit){
  const screw=(x,y,h,R=.62,m=blued)=>{const t=x*2.3+y;for(const k of [0,pi])mesh(head(R),m,x,y,h-.2).rotation.z=t+k;mesh(make('slot'+R,()=>revolve([[0,0],[R-.04,0],[R-.04,.06],[0,.06]],.01,32)),dark,x,y,h-.2)}
  const jewel=(x,y,h,R=.5)=>{mesh(make('jewel'+R,()=>revolve([[.09,-.2],[R,-.2],[R,-.03],[R*.72,0],[.16,-.09]],.02,40)),ruby,x,y,h);mesh(make('pivot',()=>revolve([[0,-.2],[.085,-.2],[.085,-.04],[0,.0]],.02,20)),chrome,x,y,h)}
 
+ return {make,geneva,plate,gilt,snail,violet,blued,ruby,heavy,post,inlay,lift,screw,jewel}}
+
+// Winding rotor on its ball bearing, between heights h0 and h1. A dense rim gives it the weight to turn.
+export function rotorOn(kit,shop,R,h0,h1,style,words){
+ const {d,mesh,mat,printed,chrome,steel}=kit,{make,geneva,snail,heavy,inlay,screw}=shop
+  const mid=120*rad,plainSteel=style==='Standard'
+  const ringSector=(r0,r1,a,bb)=>{const s=new T.Shape();s.absarc(0,0,r1,a,bb,false);s.absarc(0,0,r0,bb,a,true);s.closePath();return s}
+  const set=o=>{o.rotation.z=mid-pi/2;return o}
+  set(mesh(make('rotorRim'+R,()=>brush(extrude(ringSector(R-2.1,R,0,pi),h1-h0,.14,.5,64),'round')),plainSteel?[snail,chrome]:[heavy,heavy],0,0,h0))
+  const solid=style!=='Openworked',web=make('rotorWeb'+style+R,()=>{
+   const s=new T.Shape();s.absarc(0,0,R-2,.0,pi,false);s.bezierCurveTo(-7,-.1,-3.4,-.4,-2.35,-1.2);s.absarc(0,0,2.64,207*rad,333*rad,false);s.bezierCurveTo(3.4,-.4,7,-.1,R-2,0);s.closePath()
+   const hub=new T.Path();hub.absarc(0,0,1.75,0,tau,false);s.holes.push(hub)
+   if(!solid)for(const [a,bb] of [[9,55],[63,117],[125,171]]){const h=new T.Path();h.absarc(0,0,R-2.75,(a)*rad,(bb)*rad,false);h.absarc(0,0,3.3,(bb-6)*rad,(a+6)*rad,true);h.closePath();s.holes.push(h)}
+   return flat(extrude(s,.24,.07,.5,64),6.4,1.2)})
+  set(mesh(web,[geneva,chrome],0,0,h0+.12))
+  mesh(make('race'+h0+h1,()=>brush(revolve([[1.2,h0],[1.8,h0],[1.8,h1-.08],[1.2,h1-.08]],.04,72),'round')),snail)
+  for(let i=0;i<9;i++)mesh(make('ball'+h0+h1,()=>new T.SphereGeometry(.17,20,14)),chrome,1.06*Math.cos(i*tau/9),1.06*Math.sin(i*tau/9),h1-.2)
+  mesh(make('cage'+h0+h1,()=>revolve([[.8,h0],[1.3,h0],[1.3,h1-.3],[.8,h1-.3]],.02,48)),inlay)
+  mesh(make('rotorPost'+h0+h1,()=>revolve([[0,h0],[.92,h0],[.92,h1-.12],[0,h1-.12]],.05,48)),steel);screw(0,0,h1+.03,.72)
+  // Raised maker's name on the rim.
+  const map=printed('rotor',[words,d.rotorMetal,style],g=>{const step=.075,t=words;g.fillStyle=d.rotorMetal==='Black'&&!plainSteel?'#d9a650':'#2a2118';g.textAlign='center';g.textBaseline='middle';g.font='600 .085px Georgia';g.rotate(-(t.length-1)/2*step);for(const ch of t){g.fillText(ch,0,-.918);g.rotate(step)}},2048)
+  const o=mesh(new T.RingGeometry(R-2,R-.15,96,1),mat(0xffffff,.3,.5,{map,transparent:true,depthWrite:false}),0,0,h1+.006);o.rotation.z=mid-pi/2}
+
+// Balance with its blue hairspring. A free-sprung one carries timing nuts inside the rim.
+export function balanceOn(kit,shop,p,q,nuts=true){
+ const {mesh,chrome}=kit,{make,gilt,inlay,blued,lift}=shop
+  const mid=(p.h0+p.h1)/2
+  mesh(make('rim'+p.radius,()=>brush(revolve([[p.radius-.55,p.h0],[p.radius,p.h0],[p.radius,p.h1],[p.radius-.55,p.h1]],.07),'round')),gilt)
+  for(const k of [0,1])lift(mesh(make('arm'+p.radius,()=>{const s=new T.Shape(),l=p.radius-.4;s.moveTo(-l,-.3);s.quadraticCurveTo(0,-.12,l,-.3);s.lineTo(l,.3);s.quadraticCurveTo(0,.12,-l,.3);s.closePath();return brush(extrude(s,.2,.03),[1,0,0])}),gilt),mid-.1).rotation.z=.4+k*pi/2
+  mesh(make('hub',()=>revolve([[0,p.h0],[.6,p.h0],[.6,p.h1+.1],[0,p.h1+.1]],.04,40)),chrome)
+  if(nuts)for(let i=0;i<4;i++){const u=.4+pi/4+i*pi/2;const o=mesh(make('nut',()=>{const s=new T.Shape();for(let k=0;k<8;k++)s[k?'lineTo':'moveTo'](...polar(.36,k*45));s.closePath();return extrude(s,.34,.05)}),inlay,3.32*Math.cos(u),3.32*Math.sin(u),mid);o.rotation.set(0,pi/2,0);o.rotation.order='ZYX';o.rotation.z=u}
+  const N=720,turns=13,coil=mesh(make('coil'+q.radius+q.h0,()=>{
+   const pts=[],h=(q.h0+q.h1)/2;for(let i=0;i<=N;i++){const u=i/N,r=.62+(q.radius-.62)*u,a=u*turns*tau;pts.push([r*Math.cos(a),r*Math.sin(a),h,u])}
+   // A flat ribbon, taller than it is thick.
+   const pos=[],idx=[],at=[],t=.022,H=(q.h1-q.h0)/2;pts.forEach(([x,y,z,u],i)=>{const l=Math.hypot(x,y),nx=x/l,ny=y/l;for(const [s,k] of [[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(x+nx*s*t,y+ny*s*t,z+k*H);at.push(u)}
+    if(i)for(let e=0;e<4;e++){const a=i*4+e,b=i*4+(e+1)%4;idx.push(a-4,b-4,a,a,b-4,b)}})
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(idx);g.computeVertexNormals();g.userData.rest=new Float32Array(pos);g.userData.along=at;return g}),blued)
+  coil.material.side=T.DoubleSide;coil.userData.spring=true}
+
+export function movement(kit){
+ const {d,mesh,mat,turning,fixed,forged,printed,chrome,steel,dark}=kit,c=caliber(d),{byId:P,axes:A}=c,sig=[d.barrel,d.centerPin,d.center,d.thirdPin,d.third,d.fourthPin,d.fourth,d.escapePin]
+ const shop=workshop(kit),{make,geneva,plate,gilt,snail,violet,blued,ruby,post,inlay,lift,screw,jewel}=shop,part=(id,fn)=>forged('mv-'+id,sig,fn)
  // Main plate: perlage, a sink for the mainspring barrel, and the dial side below it.
  const B=A.barrel
  mesh(part('plate',()=>{const s=new T.Shape();s.absarc(0,0,PLATE,0,tau,false);s.holes.push(round(B.x,B.y,c.drum+.18));return flat(extrude(s,1,.12),10)}),[plate,chrome],0,0,-1)
@@ -72,8 +115,8 @@ export function movement(kit){
    if(name==='escape')lift(mesh(make('escape',()=>{
     const s=new T.Shape();for(let i=0;i<15;i++){const a=i*24;for(const [n,[r,q]] of [[1.5,0],[1.56,6],[1.98,10.5],[2.1,16.5],[2.02,17.5],[1.62,12.5],[1.5,17]].entries())s[i||n?'lineTo':'moveTo'](...polar(r,a+q))}
     s.closePath();return brush(extrude(crossings(s,1.28,.42,5,.1),.12,.02,.4),'round')}),chrome),.05)
-   if(name==='balance')balance()
-   if(name==='rotor')rotor()
+   if(name==='balance')balanceOn(kit,shop,P.balance,P.hairspring)
+   if(name==='rotor')rotorOn(kit,shop,P.rotor.radius,P.rotor.h0,P.rotor.h1,d.rotor==='Solid'?'Solid':'Openworked',d.brandText.toUpperCase()+'  ·  AUTOMATIC')
   },A[name==='barrelArbor'?'barrel':name].x,A[name==='barrelArbor'?'barrel':name].y)}
 
  // Lever with its ruby pallets, held by a small steel cock.
@@ -85,21 +128,6 @@ export function movement(kit){
  },fork.x,fork.y)
  const cock=(x0,y0,x1,y1,r,h0,h1,m)=>{const a=Math.atan2(y1-y0,x1-x0),l=Math.hypot(x1-x0,y1-y0);const o=mesh(make('cock'+[x0,x1],()=>{const s=new T.Shape();s.absarc(0,0,r,pi/2,pi*1.5,false);s.absarc(l,0,r,-pi/2,pi/2,false);s.closePath();s.holes.push(round(0,0,r*.55));return brush(extrude(s,h1-h0,.05),[1,0,0])}),m,x0,y0,h0);o.rotation.z=a}
  cock(fork.x,fork.y,1.5,-7.6,.72,.3,.52,[snail,chrome]);jewel(fork.x,fork.y,.5,.36);screw(1.5,-7.6,.68,.5)
-
- // Free-sprung balance: timing nuts inside a smooth rim, blue hairspring.
- function balance(){
-  const p=P.balance,mid=(p.h0+p.h1)/2
-  mesh(make('rim',()=>brush(revolve([[p.radius-.55,p.h0],[p.radius,p.h0],[p.radius,p.h1],[p.radius-.55,p.h1]],.07),'round')),gilt)
-  for(const k of [0,1])lift(mesh(make('arm',()=>{const s=new T.Shape(),l=p.radius-.4;s.moveTo(-l,-.3);s.quadraticCurveTo(0,-.12,l,-.3);s.lineTo(l,.3);s.quadraticCurveTo(0,.12,-l,.3);s.closePath();return brush(extrude(s,.2,.03),[1,0,0])}),gilt),mid-.1).rotation.z=.4+k*pi/2
-  mesh(make('hub',()=>revolve([[0,p.h0],[.6,p.h0],[.6,p.h1+.1],[0,p.h1+.1]],.04,40)),chrome)
-  for(let i=0;i<4;i++){const u=.4+pi/4+i*pi/2;const o=mesh(make('nut',()=>{const s=new T.Shape();for(let k=0;k<8;k++)s[k?'lineTo':'moveTo'](...polar(.36,k*45));s.closePath();return extrude(s,.34,.05)}),inlay,3.32*Math.cos(u),3.32*Math.sin(u),mid);o.rotation.set(0,pi/2,0);o.rotation.order='ZYX';o.rotation.z=u}
-  const q=P.hairspring,N=720,turns=13,coil=mesh(make('coil',()=>{
-   const pts=[],h=(q.h0+q.h1)/2;for(let i=0;i<=N;i++){const u=i/N,r=.62+(q.radius-.62)*u,a=u*turns*tau;pts.push([r*Math.cos(a),r*Math.sin(a),h,u])}
-   // A flat ribbon, taller than it is thick.
-   const pos=[],idx=[],at=[],t=.022,H=(q.h1-q.h0)/2;pts.forEach(([x,y,z,u],i)=>{const l=Math.hypot(x,y),nx=x/l,ny=y/l;for(const [s,k] of [[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(x+nx*s*t,y+ny*s*t,z+k*H);at.push(u)}
-    if(i)for(let e=0;e<4;e++){const a=i*4+e,b=i*4+(e+1)%4;idx.push(a-4,b-4,a,a,b-4,b)}})
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(idx);g.computeVertexNormals();g.userData.rest=new Float32Array(pos);g.userData.along=at;return g}),blued)
-  coil.material.side=T.DoubleSide;coil.userData.spring=true}
 
  // Bridge plate with polished, bevelled edges. Pillars carry it down to the main plate.
  function bridge(id,h0,h1,draw,{turn=.5,holes=[],pillars=[]}={}){
@@ -138,24 +166,4 @@ export function movement(kit){
  // Gold-filled engraving on the barrel bridge.
  {const text=(d.brandText+'  CAL. 01  ·  '+Math.round(c.vph).toLocaleString('en-US')+' A/h').toUpperCase(),map=printed('calibre',[text],g=>{g.fillStyle='#c9943a';g.textAlign='center';g.textBaseline='middle';g.font='600 .062px Arial';const n=text.length,step=.0415;g.rotate(-(n-1)/2*step);for(const ch of text){g.fillText(ch,0,-.912);g.rotate(step)}},2048)
   const o=mesh(new T.RingGeometry(10.4,12.3,96,1,0,tau),mat(0xffffff,.6,.35,{map,transparent:true,depthWrite:false}),0,0,1.168);o.rotation.z=71*rad}
-
- // Winding rotor on its ball bearing. A dense rim gives it the weight to turn.
- function rotor(){
-  const R=P.rotor.radius,[h0,h1]=[P.rotor.h0,P.rotor.h1],mid=120*rad
-  const ringSector=(r0,r1,a,bb)=>{const s=new T.Shape();s.absarc(0,0,r1,a,bb,false);s.absarc(0,0,r0,bb,a,true);s.closePath();return s}
-  const set=o=>{o.rotation.z=mid-pi/2;return o}
-  set(mesh(make('rotorRim',()=>brush(extrude(ringSector(R-2.1,R,0,pi),h1-h0,.14,.5,64),'round')),[heavy,heavy],0,0,h0))
-  const solid=d.rotor==='Solid',web=make('rotorWeb'+d.rotor,()=>{
-   const s=new T.Shape();s.absarc(0,0,R-2,.0,pi,false);s.bezierCurveTo(-7,-.1,-3.4,-.4,-2.35,-1.2);s.absarc(0,0,2.64,207*rad,333*rad,false);s.bezierCurveTo(3.4,-.4,7,-.1,R-2,0);s.closePath()
-   const hub=new T.Path();hub.absarc(0,0,1.75,0,tau,false);s.holes.push(hub)
-   if(!solid)for(const [a,bb] of [[9,55],[63,117],[125,171]]){const h=new T.Path();h.absarc(0,0,R-2.75,(a)*rad,(bb)*rad,false);h.absarc(0,0,3.3,(bb-6)*rad,(a+6)*rad,true);h.closePath();s.holes.push(h)}
-   return flat(extrude(s,.24,.07,.5,64),6.4,1.2)})
-  set(mesh(web,[geneva,chrome],0,0,h0+.12))
-  mesh(make('race',()=>brush(revolve([[1.2,h0],[1.8,h0],[1.8,h1-.08],[1.2,h1-.08]],.04,72),'round')),snail)
-  for(let i=0;i<9;i++)mesh(make('ball',()=>new T.SphereGeometry(.17,20,14)),chrome,1.06*Math.cos(i*tau/9),1.06*Math.sin(i*tau/9),h1-.2)
-  mesh(make('cage',()=>revolve([[.8,h0],[1.3,h0],[1.3,h1-.3],[.8,h1-.3]],.02,48)),inlay)
-  mesh(make('rotorPost',()=>revolve([[0,h0],[.92,h0],[.92,h1-.12],[0,h1-.12]],.05,48)),steel);screw(0,0,h1+.03,.72)
-  // Raised maker's name on the rim.
-  const name=d.brandText.toUpperCase(),map=printed('rotor',[name,d.rotorMetal],g=>{const step=.075,dot=name.length+2,t=name+'  ·  AUTOMATIC';g.fillStyle=d.rotorMetal==='Black'?'#d9a650':'#2a2118';g.textAlign='center';g.textBaseline='middle';g.font='600 .085px Georgia';g.rotate(-(t.length-1)/2*step);for(const ch of t){g.fillText(ch,0,-.918);g.rotate(step)}},2048)
-  const o=mesh(new T.RingGeometry(R-2,R-.15,96,1),mat(0xffffff,.3,.5,{map,transparent:true,depthWrite:false}),0,0,h1+.006);o.rotation.z=mid-pi/2}
  return c}

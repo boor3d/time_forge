@@ -54,7 +54,7 @@
 "stitchColor":["Stitch or stripe","#c9b48a",{"type":"color"}],
 "taper":["Taper mm",3,0,5,0.5],
 "wrist":["Wrist size mm",175,150,210,5],
-"rotor":["Rotor","Openworked","Openworked","Solid","None"],
+"rotor":["Rotor","Standard","Standard","Openworked","Solid","None"],
 "rotorMetal":["Rotor metal","Gold","Gold","Steel","Black"],
 "back":["Caseback","Exhibition","Exhibition","Solid"],
  "backT":["Back thickness",2,1.8,3,0.1],
