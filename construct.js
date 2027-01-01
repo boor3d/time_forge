@@ -16,6 +16,13 @@ export function stack(d){
  const neck=insert?top-1.6:top-1.05,under=top-d.crystalT,bore=a+.4,thread=a+.85
  const threadL=Math.min(1.9,crownZ-.6-mid[0]-.2)
  return {top,r,rc,a,face,seat,mid,crownZ,back,rotor,neck,under,bore,thread,threadL,insert,open:2*(a-.5),room:rotor-back,lift,movement:m,plate:m.fit/2,crownX:r+.2}}
+// Crown guards seen from the front with the crown along +x, and the heights they stand between. The 3D view and the CAD file share them.
+export function guards(d,s=stack(d)){
+ if(d.guards!=='On')return []
+ const {r,rc}=s,y0=d.crownD/2+.3,q=Math.asin(Math.min(.95,(y0+4.2)/rc)),e=[(rc-.2)*Math.cos(q),(rc-.2)*Math.sin(q)],flip=v=>[v[0],-v[1]]
+ const p={start:[rc-2.2,y0],segs:[{to:[r+1.5,y0]},{to:[r+1.9,y0+.9],b:[[r+1.9,y0],[r+2,y0+.4]]},{to:e,b:[[r+1.6,y0+2.4],[e[0]+.9,e[1]-1.3]]},{to:[(rc-2.2)*Math.cos(q),(rc-2.2)*Math.sin(q)]},{to:[rc-2.2,y0]}]}
+ const z0=Math.max(s.mid[0],s.crownZ-2.1),z1=Math.min(s.mid[1],s.crownZ+2.1)
+ return [{path:p,z0,z1},{path:back({start:flip(p.start),segs:p.segs.map(g=>({to:flip(g.to),...(g.b&&{b:g.b.map(flip)})}))}),z0,z1}]}
 // Lugs seen from the side. They leave the case level at `from` and fall toward the wrist by these amounts at the tip.
 export const lugs=d=>({from:9,tip:d.L/2,top:.9+1.2*d.lugDrop,bottom:.5*d.lugDrop})
 export const barHeight=(d,s=stack(d))=>{const l=lugs(d);return s.mid[0]-l.bottom*((l.tip-1.45-l.from)/(l.tip-l.from))**2+1.4}
@@ -99,9 +106,8 @@ export function parts(d){
  const third=(k,z)=>[l.from+(l.tip-l.from)*k/3,z],flipY=v=>[-v[0],v[1]],low=z0-l.bottom,high=mid[1]-l.top,edge=l.tip+.001
  const under1=[third(1,z0),third(2,z0-l.bottom/3)],over1=[third(2,mid[1]-l.top/3),third(1,mid[1])]
  const side={start:[l.from,z0],segs:[{to:[edge,low],b:under1},{to:[edge,high]},{to:[l.from,mid[1]],b:over1},{to:[-l.from,mid[1]]},{to:[-edge,high],b:over1.map(flipY).reverse()},{to:[-edge,low]},{to:[-l.from,z0],b:under1.map(flipY).reverse()},{to:[l.from,z0]}]}
- const guard=k=>{const y0=R+.3,q=Math.asin(Math.min(.95,(y0+4.2)/rc)),e=[(rc-.2)*Math.cos(q),(rc-.2)*Math.sin(q)],p={start:[rc-2.2,y0],segs:[{to:[r+1.5,y0]},{to:[r+1.9,y0+.9],b:[[r+1.9,y0],[r+2,y0+.4]]},{to:e,b:[[r+1.6,y0+2.4],[e[0]+.9,e[1]-1.3]]},{to:[(rc-2.2)*Math.cos(q),(rc-2.2)*Math.sin(q)]},{to:[rc-2.2,y0]}]}
-  const flip=v=>[v[0],-v[1]];return ext(k>0?p:back({start:flip(p.start),segs:p.segs.map(g=>({to:flip(g.to),...(g.b&&{b:g.b.map(flip)})}))}),Math.max(z0,crownZ-2.1),Math.min(mid[1],crownZ+2.1),[],{x:[Math.cos(turn),Math.sin(turn),0]})}
- const body={cut:[{fuse:[{common:[ext(plan,z0-l.bottom-1,mid[1]),ext(side,-40,40,[],{x:[0,1,0],z:[1,0,0]})]},...(d.guards==='On'?[guard(1),guard(-1)]:[]),rev(disc(a+1.17,mid[1]-1,neck))]},
+ const guard=g=>ext(g.path,g.z0,g.z1,[],{x:[Math.cos(turn),Math.sin(turn),0]})
+ const body={cut:[{fuse:[{common:[ext(plan,z0-l.bottom-1,mid[1]),ext(side,-40,40,[],{x:[0,1,0],z:[1,0,0]})]},...guards(d,s).map(guard),rev(disc(a+1.17,mid[1]-1,neck))]},
   rev(disc(rc+.02,z0-6,z0)),rev([[0,z0-3],[thread,z0-3],[thread,zt+.15],[bore,zt+.15],[bore,face],[a-.5,face],[a-.5,under],[a+.42,under],[a+.42,neck+2],[0,neck+2]]),
   rod(1.05,bore-1,thread+.2),rod(1.75,thread+.1,r+3),rod(R+.2,r+.1,r+9),...push.flatMap(u=>[rod(.8,bore-1,thread+.2,u),rod(1.2,thread+.1,r+3,u)]),
   ...[-1,1].flatMap(i=>[-1,1].map(j=>rev(disc(.525,0,.9),{at:[i*(d.W/2-.08),j*(d.L/2-1.45),barZ],z:[i,0,0],x:[0,0,1]})))]}
