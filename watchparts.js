@@ -4,6 +4,7 @@ import * as T from 'three'
 import {FontLoader} from 'three/addons/loaders/FontLoader.js'
 import {revolve,tube,knurl,extrude,brush,dome} from './shapes.js'
 import {engraveCrown,engraveFont,engraveInk} from './engraving.js'
+import {movement} from './movements.js'
 import typeface from 'three/examples/fonts/helvetiker_bold.typeface.json'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const font=new FontLoader().parse(typeface)
@@ -24,11 +25,10 @@ export const dialHex=d=>d.dial==='Custom'?d.dialColor:DIALS[d.dial]
 export const bezelHex=d=>d.bezel==='Custom'?d.bezelColor:BEZELS[d.bezel]
 export const accentHex=d=>d.accent==='Custom'?d.accentColor:ACCENTS[d.accent]
 export const printHex=d=>({White:'#f3f4ed',Black:'#161f2d',Gold:'#d9b26a'})[d.printTone]||(isLight(dialHex(d))?'#161f2d':'#f3f4ed')
-// The printed ring of the date disc stays on the movement, however large the dial is.
-const DATE_RING=11.2
+// The date disc belongs to the movement, so its printed ring stays put however large the dial is.
 // Date window centre and sub-dial centres, in mm from the dial centre (y up)
-export function datePos(d){let a=d.aperture/2,k=Math.min(a-4.6,DATE_RING);return {"3 o'clock":[Math.min(a-3.1,DATE_RING),0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-Math.min(a-2.9,DATE_RING)]}[d.date]}
-export function subdialsAt(d){let a=d.aperture/2,R=a*.2;return d.subdials==='None'?[]:d.subdials==='Small seconds'?[[0,-a*.47,a*.23]]:[[a*.47,0,R],[0,-a*.47,R],[-a*.47,0,R]]}
+export function datePos(d){let k=movement(d).date;return {"3 o'clock":[k,0],'4:30':[k*Math.SQRT1_2,-k*Math.SQRT1_2],"6 o'clock":[0,-k]}[d.date]}
+export function subdialsAt(d){let a=d.aperture/2,R=a*.2;return d.subdials==='None'?[]:d.subdials==='Small seconds'?[[0,-(movement(d).sub?.[0]??a*.47),a*.23]]:[[a*.47,0,R],[0,-a*.47,R],[-a*.47,0,R]]}
 export const skipMarker=(d,i)=>d.date==="3 o'clock"&&i===3||d.date==="6 o'clock"&&i===6
 
 function numeral(kit,text,size,x,y,z,turn=0){
@@ -38,6 +38,8 @@ function numeral(kit,text,size,x,y,z,turn=0){
   g.computeBoundingBox();let c=g.boundingBox.getCenter(new T.Vector3());g.translate(-c.x,-c.y,0)
   mesh(g,m,x,y,z+lift).rotation.z=turn}
 }
+// Outline and advance width of one numeral character, for solid numerals.
+export const glyph=(c,size)=>({shapes:font.generateShapes(c,size),width:typeface.glyphs[c].ha*size/typeface.resolution})
 export function markers(kit){
  let {d,a,face,poly,box,ring,pip,trim,lume}=kit,s=d.markerSize,style=d.marker,script=style==='Arabic'||style==='Roman'
  for(let i=0;i<12;i++){

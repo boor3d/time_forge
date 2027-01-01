@@ -21,8 +21,11 @@ export function volRevolve(p){let V=0;for(const s of segs(p)){const [r,z]=s.from
   else V+=(Z-z)*(r*r+r*R+R*R)/3}return Math.PI*V}
 
 // Exact area (mm2) enclosed by a line and arc path, positive when it runs counter-clockwise.
+const GAUSS=[[.5-Math.sqrt(.15),5/18],[.5,8/18],[.5+Math.sqrt(.15),5/18]] // exact for cubic curves
 export function area(p){let A=0;for(const s of segs(p)){const [x,y]=s.from,[X,Y]=s.to
-  if(s.c){const [a,b]=sweep(s),q=H(s.from,s.c);A+=(q*q*(b-a)+s.c[0]*(Y-y)-s.c[1]*(X-x))/2}else A+=(x*Y-X*y)/2}return A}
+  if(s.c){const [a,b]=sweep(s),q=H(s.from,s.c);A+=(q*q*(b-a)+s.c[0]*(Y-y)-s.c[1]*(X-x))/2}
+  else if(s.b)for(const [t,w] of GAUSS){const P=[s.from,...s.b,s.to],u=1-t,f=k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k],g=k=>3*(u*u*(P[1][k]-P[0][k])+2*u*t*(P[2][k]-P[1][k])+t*t*(P[3][k]-P[2][k]));A+=w*(f(0)*g(1)-f(1)*g(0))/2}
+  else A+=(x*Y-X*y)/2}return A}
 export const arcSweep=sweep
 
 export function writer(name='assembly',stamp='2026-01-01T00:00:00'){
