@@ -106,6 +106,13 @@ function build(d){
  group='Hands';W.hands(kit)
  p=parts[3];group='Bezel';W.bezel(kit)
  p=parts[4];group='Crystal';W.crystal(kit)
+ p=parts[2];group='Dial'
+ // From the front the closed dial covers the movement and the back. Skipping them there is faster, and keeps
+ // walls seen exactly edge-on from leaving stray specks on the dial when edges are smoothed. The cap only
+ // casts a shadow, so that no light falls through the empty case onto the strap.
+ const works=parts[5],cap=mesh(new T.CircleGeometry(bore-.1,64),dark,0,0,face-.9);cap.rotation.y=pi;cap.userData.viewOnly=true;cap.visible=false
+ scene.onBeforeRender=()=>{cap.visible=!(works.visible=!!split||!tools.whole()||camera.position.z<face)}
+ scene.onAfterRender=()=>{works.visible=true;cap.visible=false}
  p=parts[5]
  if(d.back==='Solid'){group='Back';W.solidBack(kit)}
  else{
