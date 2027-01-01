@@ -107,7 +107,7 @@ def main(recipe,out):
   label=whole.part(shape,p['id']+' '+p['name'],p['color'])
   if p['group'] not in groups:groups[p['group']]=whole.group(p['group'])
   for u in p['uses']:
-   whole.place(groups[p['group']],label,frame(u),u.get('ref') or p['name']);moved=shape.Moved(frame(u));placed.append((p['name'],u.get('ref') or p['name'],moved,bounds(moved)))
+   whole.place(groups[p['group']],label,frame(u),u.get('ref') or p['name']);moved=shape.Moved(frame(u));placed.append((p['name'],p['name']+(', '+u['ref'] if u.get('ref') and p['name'] not in u['ref'] else ''),moved,bounds(moved)))
   if not p['reference']:
    one=Document();one.part(shape,p['id']+' '+p['name'],p['color']);folder=out/slug(p['supplier'])/'step';folder.mkdir(parents=True,exist_ok=True);one.write(folder/(re.sub('[^A-Za-z0-9-]','',p['id'])+'-'+slug(p['name'])+'.step'))
  for g,l in groups.items():whole.place(top,l,TopLoc_Location(),g)
