@@ -44,11 +44,12 @@ function select(g,flash=true){
 const active3=()=>typeof active!=='undefined'&&active
 // Hidden, exploded or cut parts are easy to forget, and exports follow what is shown.
 function shownState(){
- let n=hiddenParts.size,odd=[n&&n+' hidden part'+(n>1?'s':''),+$('spread').value&&'an exploded view',+$('cut').value&&'a cutaway'].filter(Boolean)
+ let n=hiddenParts.size,odd=[n&&n+' hidden part'+(n>1?'s':''),+$('spread').value&&'an exploded view',+$('cut').value&&'a cutaway',$('bandLength').className==='on'&&'a shortened bracelet',$('night').className==='on'&&'the lights out'].filter(Boolean)
  $('hiddenNote').hidden=!n;$('hiddenNote').textContent=n+' part'+(n>1?'s':'')+' hidden · Show all';click('hiddenNote',()=>{hiddenParts.clear();applyHidden()})
  $('asShown').hidden=!odd.length;if(!odd.length)return
- $('asShown').innerHTML='Exports as shown, with '+odd.join(' and ')+'. <button id=showWhole>Show whole watch</button>'
- click('showWhole',()=>{hiddenParts.clear();$('cut').value=0;$('cut').oninput?.({target:$('cut')});$('Studio').click();applyHidden()})
+ let list=odd.length>1?odd.slice(0,-1).join(', ')+' and '+odd.at(-1):odd[0]
+ $('asShown').innerHTML='Exports as shown, with '+list+'. <button id=showWhole>Show whole watch</button>'
+ click('showWhole',()=>{hiddenParts.clear();$('cut').value=0;$('cut').oninput?.({target:$('cut')});for(let id of ['bandLength','night'])if($(id).className==='on')$(id).click();$('Studio').click();applyHidden()})
 }
 function applyHidden(){viewer()?.hide([...hiddenParts]);controls()}
 function controls(){
@@ -115,7 +116,7 @@ function report(){
  markPreset()
 }
 
-const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','depth','crystalT','backT','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay'].includes(k)&&kind(k)!=='text')
+const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','depth','crystalT','backT','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay','wrist'].includes(k)&&kind(k)!=='text')
 const PRESETS={
  Blackwater:{band:'Rubber'},
  Polar:{dial:'Frost',marker:'Baton',lumeColor:'#2a333d',handMetal:'Black'},

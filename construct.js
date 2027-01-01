@@ -93,13 +93,13 @@ export function parts(d){
   if(bars.length)add('Dial','Baton marker',hands,P(box(-.73*z,-1.51*z,.73*z,1.51*z,.1),[],0,.42),{uses:bars,process:'Diamond cut'})
   add('Dial',"Marker at 12",hands,P(path([[-1.84*z,1.43*z,.05],[0,-1.8*z,.05],[1.84*z,1.43*z,.05]]),[],0,.42),{uses:[{at:[0,a-3.4,L]}],process:'Diamond cut'})}
  const point=deg=>({x:[Math.cos(deg*rad),-Math.sin(deg*rad),0]}),blade=(len,wide,b)=>handOutline(d.hands,len,wide,1,b)
- add('Hands','Hour hand',hands,P(handPath(blade(a*d.hourLen/100,1.7*d.handW,-1),1.25),[circle([0,0],.75,false)],0,.17),{uses:[{at:[0,0,L+.62],...point((d.hour%12+d.minute/60)*30)}],process:'Stamped, diamond cut'})
- add('Hands','Minute hand',hands,P(handPath(blade(a*d.minLen/100,1.36*d.handW,-1),1.05),[circle([0,0],.45,false)],0,.17),{uses:[{at:[0,0,L+.94],...point(d.minute*6)}],process:'Stamped, diamond cut'})
- if(d.secondHand!=='None'&&d.subdials!=='Small seconds')add('Hands','Seconds hand','Brass',P(secondsPath(a),[circle([0,0],.125,false)],0,.12),{uses:[{at:[0,0,L+1.28],...point(d.second*6)}],process:'Stamped',note:'Tail width balances the hand.'})
+ add('Hands','Hour hand',hands,P(handPath(blade(a*d.hourLen/100,1.7*d.handW,-1),1.25),[circle([0,0],.75,false)],0,.17),{uses:[{at:[0,0,L+.82],...point((d.hour%12+d.minute/60)*30)}],process:'Stamped, diamond cut'})
+ add('Hands','Minute hand',hands,P(handPath(blade(a*d.minLen/100,1.36*d.handW,-1),1.05),[circle([0,0],.45,false)],0,.17),{uses:[{at:[0,0,L+1.12],...point(d.minute*6)}],process:'Stamped, diamond cut'})
+ if(d.secondHand!=='None'&&d.subdials!=='Small seconds')add('Hands','Seconds hand','Brass',P(secondsPath(a),[circle([0,0],.125,false)],0,.12),{uses:[{at:[0,0,L+1.44],...point(d.second*6)}],process:'Stamped',note:'Tail width balances the hand.'})
  const Rf=Math.max(rc-.8,a+2.3),z0=mid[0],zt=z0+threadL,zi=s.back
  const rim=[[Rf-1.2,-top,.15],[Rf,-top+1.2,.15],[Rf,z0],[a+1.9,z0],[a+1.9,z0-.62],[a+.95,z0-.62],[a+.95,z0],[thread,z0],[thread,zt],[thread-.9,zt],[thread-.9,zi]]
- add('Back',d.back==='Solid'?'Caseback':'Caseback ring',metal,T(d.back==='Solid'?[[0,-top],...rim,[0,zi]]:[[10.6,-top],...rim,[11.65,zi],[11.65,-top+.5],[10.6,-top+.5]]),{process:'Turned',note:'Thread M'+(2*thread).toFixed(1)+' x 0.5, '+(threadL/.5).toFixed(1)+' turns. Six key notches.'})
- if(d.back!=='Solid'){add('Back','Back crystal','Sapphire',{turned:disc(11.3,-top+.5,zi-.1)},{process:'Ground and polished',make:'Buy'});add('Back','Back crystal gasket','Nylon',{turned:disc(11.65,-top+.5,zi-.1,11.3)},{process:'Moulded',make:'Buy'})}
+ add('Back',d.back==='Solid'?'Caseback':'Caseback ring',metal,T(d.back==='Solid'?[[0,-top],...rim,[0,zi]]:[[12.35,-top],...rim,[13.35,zi],[13.35,-top+.5],[12.35,-top+.5]]),{process:'Turned',note:'Thread M'+(2*thread).toFixed(1)+' x 0.5, '+(threadL/.5).toFixed(1)+' turns. Six key notches.'})
+ if(d.back!=='Solid'){add('Back','Back crystal','Sapphire',{turned:disc(13,-top+.5,zi-.1)},{process:'Ground and polished',make:'Buy'});add('Back','Back crystal gasket','Nylon',{turned:disc(13.35,-top+.5,zi-.1,13)},{process:'Moulded',make:'Buy'})}
  add('Back','Caseback O-ring','FKM',{turned:circle([a+1.4,z0-.22],.4)},{make:'Buy',process:'Moulded',note:'0.80 section in a 0.62 groove: 22% squeeze. Shown uncompressed.'})
  if(seat-zt>.3)add('Case','Movement holder','Brass',T([[PLATE+.05,zt+.05],[bore-.1,zt+.05],[bore-.1,seat],[PLATE+.05,seat]]),{process:'Turned',note:'Slot for the winding stem at '+d.crownAt+'.'})
  const R=d.crownD/2,X=r+.2,across={z:[Math.cos(turn),Math.sin(turn),0],x:[0,0,1]},on=x=>[x*Math.cos(turn),x*Math.sin(turn),crownZ]

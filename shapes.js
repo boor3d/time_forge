@@ -33,22 +33,13 @@ export function knurl(R,depth,teeth,h,bevel=.3,sharp=1){
   if(j){const p=j*N+i,q=j*N+(i+1)%N;idx.push(p-N,q-N,p,p,q-N,q)}}})
  return geometry(pos,idx)}
 
-export function extrude(shape,h,b=.03,crease=.55){
- const g=new T.ExtrudeGeometry(shape,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:3,curveSegments:32});g.translate(0,0,b)
- const c=toCreasedNormals(g,crease);if(c!==g)g.dispose();return c}
+export function extrude(shape,h,b=.03,crease=.55,curveSegments=32){
+ const g=new T.ExtrudeGeometry(shape,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:3,curveSegments});g.translate(0,0,b)
+ const c=toCreasedNormals(g,crease);if(c!==g)g.dispose()
+ // Flat faces stay perfectly flat. Smoothing them into the bevel would show their triangles.
+ const n=c.attributes.normal,p=c.attributes.position;for(const {start,count,materialIndex} of c.groups)if(materialIndex===0)for(let i=start;i<start+count;i++)n.setXYZ(i,0,0,p.getZ(i)>h/2?1:-1)
+ return c}
 export function outline(points){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
-
-// Spoked train wheel with individual teeth, all one solid.
-export function gear(R,teeth,h,spokes=5){
- const tip=R+.17,root=R-.2,s=new T.Shape(),p=pi/teeth
- for(let i=0;i<teeth;i++)for(const [r,o] of [[root,-.62],[R,-.42],[tip,-.16],[tip,.16],[R,.42],[root,.62]]){
-  const a=(2*i+o)*p;s[i||o>-.62||r!==root?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a))}
- s.closePath()
- const out=R-.72,hub=Math.max(.75,R*.24),t=.17
- for(let i=0;i<spokes;i++){
-  const a=i/spokes*tau,b=(i+1)/spokes*tau,o=Math.asin(t/out),q=Math.asin(t/hub),hole=new T.Path()
-  hole.absarc(0,0,out,a+o,b-o,false);hole.absarc(0,0,hub,b-q,a+q,true);hole.closePath();s.holes.push(hole)}
- return extrude(s,h,.035,.4)}
 
 // Skin a list of cross sections. Bands between neighbouring corners stay crisp across and smooth along.
 // Each section is {y, ring:[[x,z],...]} with the ring counter-clockwise seen with x right and z up.
@@ -89,3 +80,32 @@ export function dome(R,sag,seg=96){
   const r=R*j/rows,a=i/seg*tau,x=r*Math.cos(a),y=r*Math.sin(a),z=Math.sqrt(S*S-r*r);pos.push(x,y,z-S+sag);nor.push(x/S,y/S,z/S)
   if(j&&i){const n=j*(seg+1)+i,w=seg+1;idx.push(n-w-1,n-1,n,n-w-1,n,n-w)}}
  return geometry(pos,idx,nor)}
+
+// Cut round {x,y,r} or rectangular {x,y,w,h} windows into a flat, finely divided plate by dropping what lies
+// inside and pulling the cut edge onto the outline. Finishing directions and texture coordinates survive.
+export function punch(geo,holes){
+ const p=geo.attributes.position,i=geo.index.array,keep=[]
+ const inside=(h,x,y)=>h.r?Math.hypot(x-h.x,y-h.y)<h.r:Math.abs(x-h.x)<h.w/2&&Math.abs(y-h.y)<h.h/2
+ const at=new Int8Array(p.count).fill(-1);for(let v=0;v<p.count;v++)at[v]=holes.findIndex(h=>inside(h,p.getX(v),p.getY(v)))
+ for(let t=0;t<i.length;t+=3)if(at[i[t]]<0||at[i[t+1]]<0||at[i[t+2]]<0)keep.push(i[t],i[t+1],i[t+2])
+ for(const v of new Set(keep)){
+  if(at[v]<0)continue
+  const h=holes[at[v]],x=p.getX(v)-h.x,y=p.getY(v)-h.y
+  if(h.r){const l=Math.hypot(x,y)||1;p.setXY(v,h.x+x/l*h.r,h.y+y/l*h.r)}
+  else if(h.w/2-Math.abs(x)<h.h/2-Math.abs(y))p.setX(v,h.x+Math.sign(x||1)*h.w/2);else p.setY(v,h.y+Math.sign(y||1)*h.h/2)}
+ geo.setIndex(keep);return geo}
+
+// Hand with a sharp centre ridge. half lists [half width, y] from tail to tip, edge and ridge are heights.
+export function ridge(half,edge,crest,smooth=false){
+ const faces=[]
+ for(const s of [1,-1])for(const [lo,hi] of [[0,1],[1,2]]){
+  // lo 0: side wall from the dial side up to the edge. lo 1: polished flank from the edge up to the ridge.
+  const pos=[],idx=[],at=(k,[x,y])=>k===0?[s*x,y,0]:k===1?[s*x,y,edge]:[0,y,crest]
+  for(let k=0;k+1<half.length;k++){
+   const n=pos.length/3;pos.push(...at(lo,half[k]),...at(hi,half[k]),...at(lo,half[k+1]),...at(hi,half[k+1]))
+   if(s>0)idx.push(n,n+2,n+1,n+1,n+2,n+3);else idx.push(n,n+1,n+2,n+1,n+3,n+2)}
+  faces.push(geometry(pos,idx))}
+ let pos=[];for(const g of faces){const q=g.toNonIndexed();pos.push(...q.attributes.position.array);g.dispose()}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2))
+ if(!smooth){g.computeVertexNormals();return g}
+ const c=toCreasedNormals(g,.3);return c}

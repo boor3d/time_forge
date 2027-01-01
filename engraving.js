@@ -24,15 +24,15 @@ function label(kit,id,text,wide,high,size,N,at,steps,repeat){
  if(repeat){map.wrapS=T.RepeatWrapping;map.repeat.set(repeat,1)}
  let o=mesh(patch(at,steps),mat(0xffffff,.3,.55,{map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));o.castShadow=false;o.userData.solid=true;return o}
 export function engrave(kit){
- let {d,a,top,base,face,sideX}=kit,size=d.engraveSize
+ let {d,a,top,face,sideX}=kit,size=d.engraveSize
  // Opposite the crown, so a left-hand crown moves the lettering to 3 o'clock.
  if(d.sideText){
-  let wide=18,high=3.6,mid=base-2.95,s=Math.abs(CROWN[d.crownAt])>90?1:-1
+  let wide=18,high=3.6,mid=(kit.mid[0]+kit.mid[1])/2-.05,s=Math.abs(CROWN[d.crownAt])>90?1:-1
   label(kit,'side',d.sideText,wide,high,1.9*size,2048,(u,v)=>{let y=s*(u-.5)*wide;return [s*(sideX(Math.abs(y))+.04),y,mid+(v-.5)*high]},48)}
  if(d.ringText){
   // Repeats around the ring, starting at 12 o'clock.
   let tall=.95*Math.min(size,1.25),round=tau*(a-.3),text=d.ringText.toUpperCase(),n=Math.max(1,Math.round(round/((text.length+2)*tall*.82))),wide=round/n
-  label(kit,'ring',text,wide,1.5,tall,1024,(u,v)=>{let q=(u-.5/n)*tau,R=a-.5+.38*v-.03;return [R*Math.sin(q),R*Math.cos(q),face+.03+1.5*v]},240,n)}
+  label(kit,'ring',text,wide,1.5,tall,1024,(u,v)=>{let q=(u-.5/n)*tau,R=a-.5+.62*(.03+1.5*v)/kit.rise*.62-.04;return [R*Math.sin(q),R*Math.cos(q),face+.03+1.5*v]},240,n)}
  if(d.backCenter&&d.back==='Solid'){
   let wide=19,high=3.4,z=-top+.09,y=-4.6
   label(kit,'centre',d.backCenter,wide,high,1.7*size,2048,(u,v)=>[(.5-u)*wide,y+(v-.5)*high,z],1)}

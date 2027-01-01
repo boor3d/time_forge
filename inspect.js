@@ -47,6 +47,8 @@ export function inspector({renderer,scene,camera,controls,render,parts}){
  })
  return {
   clear,highlight,removed,
+  // True when no part is hidden and the watch is not cut open.
+  whole:()=>!cut&&!hidden.size,
   refresh(r){root=r;clearTimeout(timer);overlay.clear();drop();show();if(cut)sides()},
   moved(){overlay.clear();if(points.length){drop();onMeasure(null)}},
   hide(names){hidden=new Set(names);show();clear()},
