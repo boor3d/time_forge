@@ -17,7 +17,7 @@ import {performance} from './caliber.js'
 import {sheets} from './drawings.js'
 import {packageFiles} from './package.js'
 import {zip} from './zip.js'
-import {dialArtwork,bezelArtwork} from './artwork.js'
+import {dialArtwork,bezelArtwork,engraver} from './artwork.js'
 const node=id=>document.getElementById(id),pi=Math.PI,tau=pi*2,rad=pi/180
 function studio(){
 const panel=node('viewport'),rig=studioRenderer(panel),{scene,camera,renderer,render,resize}=rig,controls=new OrbitControls(camera,renderer.domElement)
@@ -215,4 +215,4 @@ async function export3d(){
   o.geometry=lean.get(key)});obj.scale.setScalar(.001)
  let data=await new GLTFExporter().parseAsync(obj,{binary:true});return new Blob([data],{type:'model/gltf-binary'})}
 return {...tools,pick,locate,revisit,onrender:rig.onrender,build,view,band,run,night:dark,explode,resize,export3d,shot:()=>{tools.clear();return rig.shot()},thumb:()=>renderer.domElement.toDataURL('image/png'),light:t=>rig.turn(t*rad),progress:rig.progress}}
-window.makeStudio=studio;window.Watch=W;window.WatchPlan=Plan;window.WatchBuild={...Construct,performance,sheets,packageFiles,zip,dialArtwork,bezelArtwork}
+window.makeStudio=studio;window.Watch=W;window.WatchPlan=Plan;window.WatchBuild={...Construct,performance,sheets,packageFiles,zip,dialArtwork,bezelArtwork,engraver}

@@ -2,7 +2,8 @@
 // so a supplier sees the same letters without having the font. Needs a browser.
 import {bezelPrint,dialPrint} from './plan.js'
 import {parts,stack,trace} from './construct.js'
-import {circle} from './step.js'
+import {circle,area} from './step.js'
+import {engraveFont} from './engraving.js'
 const EM=300,n=v=>+v.toFixed(2)
 // Douglas-Peucker: drops points that lie within `tol` of the line between their neighbours.
 function simplify(p,tol){
@@ -22,11 +23,19 @@ export function contours(alpha,w,h,level=128){
   ;({1:()=>go(L(),T()),2:()=>go(T(),R()),3:()=>go(L(),R()),4:()=>go(R(),B()),5:()=>{go(L(),T());go(R(),B())},6:()=>go(T(),B()),7:()=>go(L(),B()),8:()=>go(B(),L()),9:()=>go(B(),T()),10:()=>{go(T(),R());go(B(),L())},11:()=>go(B(),R()),12:()=>go(R(),L()),13:()=>go(R(),T()),14:()=>go(T(),L())})[c]()}
  const loops=[];while(next.size){let k=next.keys().next().value,loop=[];while(next.has(k)){loop.push(point.get(k));const q=next.get(k);next.delete(k);k=q}if(loop.length>3)loops.push(loop)}
  return loops}
-function letters(text,font){
+function inked(text,font){
  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});g.font=font;const wide=g.measureText(text).width
  c.width=Math.ceil(wide)+80;c.height=EM*2;g.font=font;g.fillText(text,40,EM*1.4)
  const px=g.getImageData(0,0,c.width,c.height).data,alpha=new Uint8Array(c.width*c.height);for(let i=0;i<alpha.length;i++)alpha[i]=px[i*4+3]
- return contours(alpha,c.width,c.height).map(p=>'M'+simplify([...p,p[0]],.3).slice(0,-1).map(([x,y])=>n(x-40-wide/2)+' '+n(y-EM*1.4)).join('L')+'Z').join('')}
+ return contours(alpha,c.width,c.height).map(p=>simplify([...p,p[0]],.3).slice(0,-1).map(([x,y])=>[x-40-wide/2,y-EM*1.4]))}
+const letters=(text,font)=>inked(text,font).map(p=>'M'+p.map(q=>q.map(n).join(' ')).join('L')+'Z').join('')
+// The same outlines as shapes to engrave, centred on the text, in mm with y up.
+const inside=([x,y],p)=>{let on=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>y!==p[j][1]>y&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;return on}
+export const engraver=d=>{const seen={};return (text,size)=>{
+ const loops=(seen[text]??=inked(text,engraveFont(d,EM))).map(p=>p.map(([x,y])=>[x*size/EM,-(y+EM*.36)*size/EM])).filter(p=>p.length>2)
+ const shape=(p,turn)=>{const q={start:p[0],segs:[...p.slice(1),p[0]].map(to=>({to}))};if(area(q)*turn>0)return q;const r=[...p].reverse();return {start:r[0],segs:[...r.slice(1),r[0]].map(to=>({to}))}}
+ const depth=p=>loops.filter(q=>q!==p&&inside(p[0],q)).length,even=loops.filter(p=>depth(p)%2===0)
+ return even.map(p=>({outer:shape(p,1),holes:loops.filter(q=>depth(q)%2===1&&inside(q[0],p)).map(q=>shape(q,-1))}))}}
 function outlined(svg){
  const doc=new DOMParser().parseFromString(svg,'image/svg+xml')
  for(const t of [...doc.querySelectorAll('text')]){

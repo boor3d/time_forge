@@ -60,6 +60,13 @@ def boolean(tool,base,others):
   if not op.IsDone():raise ValueError('a cut or join failed')
   base=op.Shape()
  tidy=ShapeUpgrade_UnifySameDomain(base,True,True,False);tidy.Build();return tidy.Shape()
+def engrave(base,letters):
+ # Letters never touch each other, so they can all be cut at once.
+ one,many=TopTools_ListOfShape(),TopTools_ListOfShape();one.Append(base)
+ for l in letters:many.Append(l)
+ op=BRepAlgoAPI_Cut();op.SetArguments(one);op.SetTools(many);op.Build()
+ if not op.IsDone():raise ValueError('the engraving could not be cut')
+ return op.Shape()
 def build(s):
  if 'revolve' in s:
   face=BRepBuilderAPI_MakeFace(wire(s['revolve'],False),True).Face();shape=BRepPrimAPI_MakeRevol(face,gp_Ax1(gp_Pnt(0,0,0),gp_Dir(0,0,1))).Shape()
@@ -68,7 +75,8 @@ def build(s):
   for h in e['holes']:face.Add(wire(h,True))
   shape=BRepPrimAPI_MakePrism(face.Face(),gp_Vec(0,0,e['z1']-e['z0'])).Shape().Moved(frame({'at':[0,0,e['z0']]}))
  else:
-  kind=next(k for k in ('fuse','cut','common') if k in s);first,*rest=[build(x) for x in s[kind]]
+  kind=next(k for k in ('fuse','cut','common','engrave') if k in s);first,*rest=[build(x) for x in s[kind]]
+  if kind=='engrave':return engrave(first,rest)
   shape=boolean({'fuse':BRepAlgoAPI_Fuse,'cut':BRepAlgoAPI_Cut,'common':BRepAlgoAPI_Common}[kind],first,rest)
  return shape.Moved(frame(s)) if any(k in s for k in ('at','z','x')) else shape
 def volume(shape):
@@ -107,7 +115,7 @@ def main(recipe,out):
   label=whole.part(shape,p['id']+' '+p['name'],p['color'])
   if p['group'] not in groups:groups[p['group']]=whole.group(p['group'])
   for u in p['uses']:
-   whole.place(groups[p['group']],label,frame(u),u.get('ref') or p['name']);moved=shape.Moved(frame(u));placed.append((p['name'],u.get('ref') or p['name'],moved,bounds(moved)))
+   whole.place(groups[p['group']],label,frame(u),u.get('ref') or p['name']);moved=shape.Moved(frame(u));placed.append((p['name'],p['name']+(', '+u['ref'] if u.get('ref') and p['name'] not in u['ref'] else ''),moved,bounds(moved)))
   if not p['reference']:
    one=Document();one.part(shape,p['id']+' '+p['name'],p['color']);folder=out/slug(p['supplier'])/'step';folder.mkdir(parents=True,exist_ok=True);one.write(folder/(re.sub('[^A-Za-z0-9-]','',p['id'])+'-'+slug(p['name'])+'.step'))
  for g,l in groups.items():whole.place(top,l,TopLoc_Location(),g)

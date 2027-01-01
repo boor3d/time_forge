@@ -116,7 +116,7 @@ click('cadSetup',()=>cadState('cad-setup'));setTimeout(cadState)
 click('package',async()=>{
  let x={...d},B=window.WatchBuild,say=t=>$('msg').textContent=t,exact,note='';$('package').disabled=true
  try{
-  if(cad==='ready'){say('Building the finished shapes and checking them for collisions. This takes about a minute.');try{exact=await post('cad',{recipe:B.recipe(x)})}catch(e){note=' The CAD engine stopped, so the shapes are the simpler ones. '+e.message}}
+  if(cad==='ready'){say('Building the finished shapes and checking them for collisions. This takes about a minute.');try{exact=await post('cad',{recipe:B.recipe(x,B.engraver(x))})}catch(e){note=' The CAD engine stopped, so the shapes are the simpler ones. '+e.message}}
   say('Writing the package…');await new Promise(r=>setTimeout(r,30))
   let files=B.packageFiles(x,{exact,problems:checks(x),art:{dial:B.dialArtwork(x),bezel:B.stack(x).insert&&B.bezelArtwork(x)}})
   download('manufacturing.zip',B.zip(files))
