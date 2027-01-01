@@ -49,12 +49,14 @@ aside{padding:0;overflow:auto;min-height:0}#steps{position:sticky;top:0;z-index:
 <h3>Saved designs</h3><p class=hint>Kept in this browser. Compare lists what differs from the current design.</p><div id=versions><div class=row><input type=text id=versionName maxlength=40 placeholder="Name" aria-label="Name for this design"><button id=keep>Save current</button></div><div id=versionList></div><div id=diff></div></div>
 <h3>Other ways to start</h3><div class=row><button id=open>Open design file</button><input type=file hidden id=file accept=".json"><button id=reset>Start over</button></div></section>
 <section class=step id=step-design hidden><p class=hint>Choose a part here or click it on the watch.</p><div id=groups aria-label="Watch parts"></div><div id=partHead><h2 id=partName></h2><div class=row id=partTools></div></div><button id=hiddenNote hidden></button><div id=partNotes></div><div id=params></div></section>
-<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>Water rating, crystal strength, power reserve and clearances are calculated from standard formulas, not tested. The movement has no plates, bridges or shock protection yet. Have a watchmaker review everything before you order parts.</p></section>
+<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>Water rating, crystal strength, power reserve and clearances are calculated from standard formulas, not tested. Only real samples show whether the watch is water resistant and strong. Movement sizes are published figures, so check them against the maker's own drawing. Have a watchmaker review everything before you order parts.</p></section>
 <section class=step id=step-export hidden><h3>Pictures and 3D</h3><p id=asShown hidden></p>
 <div class=out><div><p>Picture</p><small>PNG of the 3D view, clear background</small></div><button id=shot>PNG</button></div>
 <div class=out><div><p>3D model</p><small>GLB for Blender, web viewers and AR</small></div><button id=glb>GLB</button></div>
 <div class=out><div><p>Drawing</p><small>SVG at real size, in mm</small></div><div class=row><select id=drawingPick aria-label="Drawing to export"><option value=0>Front<option value=1>Dial<option value=2>Section<option value=3>Gears</select><button id=svg>SVG</button></div></div>
-<h3>Manufacturing</h3><p class=hint>The case, dial, hands and moving parts as separate, exact solids. Have the maker confirm tolerances before cutting metal.</p>
+<h3>Manufacturing</h3><p class=hint>Send the package to suppliers for quotes and samples. Nothing is ready to cut until they have confirmed the sizes.</p>
+<div class=out><div><p>Manufacturing package</p><small>Specification, 3D files, drawings, inspection sheets and print artwork, in one folder per supplier</small></div><button id=package class=primary>ZIP</button></div>
+<div class=out id=cadBox><div><p>CAD engine</p><small id=cadState></small></div><button id=cadSetup hidden>Set up</button></div>
 <div class=out><div><p>STEP assembly</p><small>For SolidWorks, Fusion, CATIA and machine shops</small></div><button id=step>STEP</button></div>
 <div class=out><div><p>Part drawings</p><small>One page per part with sizes. Print it to PDF</small></div><button id=sheets>Drawings</button></div>
 <div class=out><div><p>Parts list</p><small>Material, weight and process, for Excel</small></div><button id=bom>CSV</button></div>
@@ -83,7 +85,7 @@ queueMicrotask(()=>window.placeAreas?.())
 let s=artwork(mode)
 $('art').innerHTML=s;$('art').setAttribute('viewBox',[-32/zoom+pan[0],-30/zoom+pan[1],64/zoom,60/zoom].join(' '));$('info').textContent=Math.round(zoom*100)+'% / mm · drag to pan'
 edited()
-$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Section through the crown axis, from the same parts as the STEP file. Plates, bridges and strap are not shown.','The movement from the back, with real tooth shapes in their running positions. A part turns red when it runs into another one.'][mode]
+$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exact shapes are in the STEP file.','Dial artwork • scale reference is crystal diameter. The package has print artwork with outlined lettering.','Section through the crown axis, from the same parts as the STEP file. The bought movement is a plain block of its published size.','The movement from the back, with real tooth shapes in their running positions. A part turns red when it runs into another one.'][mode]
 }
 </script>
 <script>__EDITOR__</script>
@@ -104,6 +106,23 @@ $('file').onchange=async e=>{try{change(complete(JSON.parse(await e.target.files
 click('svg',()=>{let m=+$('drawingPick').value;download(['front','dial','section','train'][m]+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="64mm" height="60mm" viewBox="-32 -30 64 60">'+artwork(m)+'</svg>')})
 // Building every part takes a moment, so show the message first.
 const making=(id,label,name,make)=>click(id,()=>{$('msg').textContent='Preparing '+label+'…';setTimeout(()=>{try{download(name,make());$('msg').textContent=label+' ready. Not included yet: '+WatchBuild.missing(d).join(', ')+'.'}catch(e){console.error(e);$('msg').textContent='These sizes do not fit together, so the '+label+' could not be made. Look at the design checks first.'}},30)})
+// The CAD engine is a separate download that runs on this computer. Without it the package holds simpler shapes.
+const CAD={offline:'Open Time Forge from TimeForge.cmd to get the finished shapes. This page makes simpler ones.',missing:'Makes the finished shapes, such as curved lugs and the crown hole, and checks every part for collisions. Downloads about 200 MB once and uses about 1.1 GB of disk.',installing:'Installing. This takes a few minutes and you can keep working.',ready:'Ready. The package gets finished shapes and a collision check, which takes about a minute.',failed:'The install did not finish. '}
+let cad='offline'
+async function cadState(path='cad-state'){
+ let r={state:'offline'};if(local)try{r=await post(path)}catch(e){r={state:'failed',error:e.message}}
+ cad=r.state;$('cadState').textContent=CAD[cad]+(r.error||'');$('cadSetup').hidden=cad!=='missing'&&cad!=='failed';if(cad==='installing')setTimeout(cadState,5000)}
+click('cadSetup',()=>cadState('cad-setup'));setTimeout(cadState)
+click('package',async()=>{
+ let x={...d},B=window.WatchBuild,say=t=>$('msg').textContent=t,exact,note='';$('package').disabled=true
+ try{
+  if(cad==='ready'){say('Building the finished shapes and checking them for collisions. This takes about a minute.');try{exact=await post('cad',{recipe:B.recipe(x)})}catch(e){note=' The CAD engine stopped, so the shapes are the simpler ones. '+e.message}}
+  say('Writing the package…');await new Promise(r=>setTimeout(r,30))
+  let files=B.packageFiles(x,{exact,problems:checks(x),art:{dial:B.dialArtwork(x),bezel:B.stack(x).insert&&B.bezelArtwork(x)}})
+  download('manufacturing.zip',B.zip(files))
+  say('Package ready'+(exact?', '+(exact.problems.length?exact.problems.length+' fit problem'+(exact.problems.length>1?'s':'')+' found. See the fit report':'no parts collide'):'')+'. Open items are listed at the top of the specification.'+note)}
+ catch(e){console.error(e);say('These sizes do not fit together, so the package could not be made. Look at the design checks first.')}
+ $('package').disabled=false})
 making('step','STEP file','assembly.step',()=>WatchBuild.step(d));making('bom','parts list','parts.csv',()=>WatchBuild.bom(d));making('sheets','drawings','drawings.html',()=>WatchBuild.sheets(d))
 click('scad',()=>download('case.scad',Object.entries(scadValues(d)).reduce((t,[k,v])=>t.replace(RegExp('\\b'+k+'=[0-9.-]+;'),k+'='+v+';'),template)))
 async function post(path,data={}){
@@ -112,7 +131,7 @@ async function post(path,data={}){
  if(r.ok&&path==='stl')return await r.blob()
  let x=await r.json();if(!r.ok)throw Error(x.error);return x
 }
-click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
+click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d,scad:scadValues(d)}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
 const who=()=>$('provider').selectedOptions[0].text
 let states={},poll
 function showLogin(){

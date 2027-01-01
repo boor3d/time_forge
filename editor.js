@@ -19,7 +19,8 @@ function complete(x){return x&&typeof x==='object'&&!Array.isArray(x)&&'D' in x?
 const shown={
  backCenter:d=>d.back==='Solid',bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
  dialColor:d=>d.dial==='Custom',dateDay:d=>d.date!=='None',magnifier:d=>d.date!=='None',accentColor:d=>d.accent==='Custom',gmtHour:d=>d.gmtHand==='On',
- secondHand:d=>d.subdials!=='Small seconds',strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
+ secondHand:d=>d.subdials!=='Small seconds',...Object.fromEntries(['barrel','centerPin','center','thirdPin','third','fourthPin','fourth','escapePin','turns','amplitude','balanceI','lift'].map(k=>[k,d=>d.calibre==='Own design'])),
+ strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
 const kind=k=>{let [,t,a]=F[k];return typeof t==='number'?'number':a?.type||'choice'}
 
 // Steps on the right and the chat on the left.
@@ -81,7 +82,8 @@ function controls(){
 
 function luminance(hex){let n=parseInt(hex.slice(1),16),f=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4;return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)}
 function contrast(a,b){let [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)}
-function checks(){
+function checks(x=d){
+ let d=x
  let out=[],add=(g,t)=>out.push([g,t]),a=d.aperture/2,W=window.Watch
  if(d.minLen<=d.hourLen+5)add('Hands','The hour and minute hands are nearly the same length, so the time is hard to read.')
  if(d.minLen>95.5)add('Hands','The minute hand reaches past the minute track. Aim for 92 to 95%.')
@@ -98,13 +100,15 @@ function checks(){
 }
 function gears(){
  if(!window.WatchBuild)return []
+ let m=WatchBuild.stack(d).movement
+ if(!m.own)return [['Movement',d.calibre],['Movement size','Ø '+m.fit+' × '+m.height+' mm'],['Beat rate',m.vph+' per hour'],['Power reserve',[...new Set(m.reserve)].join(' to ')+' hours (from the maker)'],['Ask the maker to confirm',m.confirm.join(', ')]]
  let f=WatchBuild.performance(d)
  return [['Seconds hand',f.seconds.toFixed(3)+' rpm (target 1)'],['Beat rate',f.vph.toFixed(0)+' per hour, '+f.hz.toFixed(1)+' Hz'],['Power reserve',Math.min(f.geared,f.energy).toFixed(0)+' hours (estimate)'],['Mainspring',f.strip.toFixed(3)+' mm thick, '+f.torque.toFixed(1)+' N·mm'],['Hairspring stiffness',(f.stiffness*1e7).toFixed(2)+' × 10⁻⁷ N·m']]
 }
 function build(){
  if(!window.WatchBuild)return []
  let s=WatchBuild.stack(d)
- return [['Crystal needed for '+d.depth+' m',WatchBuild.crystalNeed(d).toFixed(2)+' mm'],['Space behind the rotor',s.room.toFixed(2)+' mm'],['Watch head weight','about '+WatchBuild.headMass(d).toFixed(0)+' g, without plates and bridges']]
+ return [['Crystal needed for '+d.depth+' m',WatchBuild.crystalNeed(d).toFixed(2)+' mm'],['Space behind the rotor',s.room.toFixed(2)+' mm'],['Watch head weight','about '+WatchBuild.headMass(d).toFixed(0)+' g, without '+(s.movement.own?'plates and bridges':'the movement')],...WatchBuild.stacks(d).map(q=>[q.name,q.nominal.toFixed(2)+' mm, '+q.worst.toFixed(2)+' mm if every tolerance is at its worst'])]
 }
 function report(){
  let list=checks(),lines=l=>l.map(([n,v])=>n+': '+v).join('\n')
@@ -116,17 +120,21 @@ function report(){
  markPreset()
 }
 
-const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','depth','crystalT','backT','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay','wrist'].includes(k)&&kind(k)!=='text')
+const LOOK=Object.keys(groups).filter(g=>!['Movement','Engraving'].includes(g)).flatMap(g=>groups[g]).filter(k=>!['D','L','H','W','aperture','depth','crystalT','backT','lugDrop','crownD','crownL','brandText','line1','line2','hour','minute','second','gmtHour','dateDay','wrist'].includes(k)&&kind(k)!=='text').concat('calibre')
 const PRESETS={
  Blackwater:{band:'Rubber'},
  Polar:{dial:'Frost',marker:'Baton',lumeColor:'#2a333d',handMetal:'Black'},
  Atlantic:{dial:'Atlantic',bezel:'Blue',accent:'Ice'},
- Traveller:{bezelType:'GMT',bezel:'Blue',bezelColor2:'#72283b',gmtHand:'On',date:"3 o'clock",magnifier:'On',band:'Jubilee',hands:'Mercedes'},
- Chronograph:{dial:'Frost',bezelType:'Tachymeter',subdials:'Chronograph',pushers:'On',guards:'Off',marker:'Baton',hands:'Baton',handMetal:'Black',lumeColor:'#2a333d',band:'Leather',strapColor:'#1b1a19',secondHand:'Plain',crystal:'Box'},
- Dress:{caseMetal:'Rose gold',caseFinish:'Polished',bezelType:'Smooth',dial:'Custom',dialColor:'#efe7d8',marker:'Roman',hands:'Leaf',handMetal:'Rose gold',lumeColor:'#5a3a26',secondHand:'None',guards:'Off',band:'Leather',strapColor:'#4a2c1c',crystal:'Domed',subdials:'Small seconds',back:'Solid'},
+ Traveller:{bezelType:'GMT',bezel:'Blue',bezelColor2:'#72283b',gmtHand:'On',calibre:'Sellita SW330-2 GMT',date:"3 o'clock",magnifier:'On',band:'Jubilee',hands:'Mercedes'},
+ Chronograph:{dial:'Frost',bezelType:'Tachymeter',subdials:'Chronograph',pushers:'On',guards:'Off',marker:'Baton',hands:'Baton',handMetal:'Black',lumeColor:'#2a333d',band:'Leather',strapColor:'#1b1a19',secondHand:'Plain',crystal:'Box',calibre:'Sellita SW510 chronograph'},
+ Dress:{caseMetal:'Rose gold',caseFinish:'Polished',bezelType:'Smooth',dial:'Custom',dialColor:'#efe7d8',marker:'Roman',hands:'Leaf',handMetal:'Rose gold',lumeColor:'#5a3a26',secondHand:'None',guards:'Off',band:'Leather',strapColor:'#4a2c1c',crystal:'Domed',subdials:'Small seconds',back:'Solid',calibre:'Sellita SW260-1 small seconds'},
  Field:{caseMetal:'Titanium',caseFinish:'Blasted',bezelType:'Smooth',dial:'Forest',dialFinish:'Matte',marker:'Arabic',band:'NATO',strapColor:'#3b4232',stitchColor:'#8a8462',guards:'Off',accent:'Amber'}}
-const ABOUT={Blackwater:'Black diver on rubber',Polar:'White diver, black hands',Atlantic:'Blue diver on steel',Traveller:'GMT with a date',Chronograph:'White dial, leather strap',Dress:'Rose gold, Roman numerals',Field:'Green dial on NATO'}
-const styled=n=>({...d,...Object.fromEntries(LOOK.map(k=>[k,defaults[k]])),...PRESETS[n]})
+const ABOUT={Blackwater:'Black diver on rubber',Polar:'White diver, black hands',Atlantic:'Blue diver on steel',Traveller:'GMT with a date',Chronograph:'White dial, thicker case',Dress:'Rose gold, Roman numerals',Field:'Green dial on NATO'}
+// A style keeps the sizes, except that a thicker movement raises the case until it fits.
+const styled=n=>raised({...d,...Object.fromEntries(LOOK.map(k=>[k,defaults[k]])),...PRESETS[n]})
+function raised(x){
+ if(!window.WatchBuild)return x
+ let need=.3-WatchBuild.stack(x).room;return need>1e-6?{...x,H:Math.min(F.H[3],+(Math.ceil((x.H+need)/F.H[4]-1e-6)*F.H[4]).toFixed(2))}:x}
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>'<button data-n="'+n+'">'+n+'<small>'+(ABOUT[n]||'')+'</small></button>').join('')
 for(let b of $('presets').children)b.onclick=()=>change(styled(b.dataset.n))
 function markPreset(){for(let b of $('presets').children){let on=!differs(styled(b.dataset.n)).length;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
@@ -180,4 +188,4 @@ function hookViewer(){
  click('measure',()=>{measuring=!measuring;$('measure').className=measuring?'on':'';$('measure').setAttribute('aria-pressed',measuring);v.measure(measuring);$('msg').textContent=measuring?'Click two points on the watch.':''})
  $('cut').oninput=e=>{v.cutaway(+e.target.value?28-e.target.value*.56:null);shownState()}
 }
-const scadValues=d=>({crownZ:+(d.H-d.crystalT-4.4).toFixed(2),D:d.D,L:d.L,W:d.W,H:d.H,aperture:d.aperture,crownD:d.crownD,crownL:d.crownL,crownA:window.Watch.CROWN[d.crownAt],guards:+(d.guards==='On'),pushers:+(d.pushers==='On')})
+const scadValues=d=>({crownZ:+(window.WatchBuild?WatchBuild.stack(d).crownZ+d.H/2:d.H-d.crystalT-4.2).toFixed(2),D:d.D,L:d.L,W:d.W,H:d.H,aperture:d.aperture,crownD:d.crownD,crownL:d.crownL,crownA:window.Watch.CROWN[d.crownAt],guards:+(d.guards==='On'),pushers:+(d.pushers==='On')})

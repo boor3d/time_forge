@@ -21,8 +21,39 @@ def valid(d):
    if y not in a:return False
   elif type(y) not in (float,int) or not a[0]<=y<=a[1] or abs(round(y/a[2])*a[2]-y)>1e-7:return False
  return True
-def scad_values(d):
- return {**{k:d[k] for k in ['D','L','W','H','aperture','crownD','crownL']},'crownZ':round(d['H']-d['crystalT']-4.4,2),'crownA':{"3 o'clock":0,"4 o'clock":-30,"9 o'clock":180}[d['crownAt']],'guards':int(d['guards']=='On'),'pushers':int(d['pushers']=='On')}
+def scad_values(v):
+ """Fit model sizes as the page worked them out. They go on a command line, so only known names with plain numbers pass."""
+ names={'D','L','W','H','aperture','crownD','crownL','crownZ','crownA','guards','pushers'}
+ if not isinstance(v,dict) or v.keys()!=names or any(type(x) not in (int,float) or not math.isfinite(x) for x in v.values()):raise ValueError('Invalid sizes')
+ return v
+# The CAD engine is a large package, so it lives in its own folder and is only installed when asked for.
+CAD=Path.home()/'.time-forge'/'cad'
+CAD_PACKAGE='cadquery-ocp==7.9.3.1.1'
+cad_job={'state':None,'error':''}
+def cad_python():return CAD/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+def cad_state():
+ if cad_job['state']:return dict(cad_job)
+ return {'state':'ready' if (CAD/'ready').exists() and cad_python().exists() else 'missing'}
+def cad_install():
+ try:
+  CAD.parent.mkdir(exist_ok=True);shutil.rmtree(CAD,ignore_errors=True)
+  for args in ([sys.executable,'-m','venv',str(CAD)],[str(cad_python()),'-m','pip','install','--disable-pip-version-check','--only-binary',':all:',CAD_PACKAGE],[str(cad_python()),'-c','import OCP.gp']):
+   r=subprocess.run(args,env=clean_env(),text=True,encoding='utf8',errors='replace',capture_output=True,timeout=1800)
+   if r.returncode:
+    lines=[l for l in (r.stderr or r.stdout).splitlines() if l.strip()]
+    raise ValueError('It needs Python 3.10 to 3.14, 64-bit.' if 'No matching distribution' in r.stderr else lines[-1][:300] if lines else 'No details.')
+  (CAD/'ready').write_text(CAD_PACKAGE);cad_job.update(state=None,error='')
+ except Exception as e:cad_job.update(state='failed',error=str(e))
+def cad_build(recipe):
+ """Runs the engine in its own process and returns its files as text."""
+ if cad_state()['state']!='ready':raise ValueError('Set up the CAD engine first.')
+ with tempfile.TemporaryDirectory() as tmp:
+  tmp=Path(tmp);(tmp/'recipe.json').write_text(json.dumps(recipe),encoding='utf-8')
+  try:r=subprocess.run([str(cad_python()),str(root/'cad.py'),str(tmp/'recipe.json'),str(tmp/'out')],env=clean_env(),capture_output=True,text=True,encoding='utf8',errors='replace',timeout=900)
+  except subprocess.TimeoutExpired:raise ValueError('It took longer than 15 minutes.')
+  done=tmp/'out'/'result.json'
+  if r.returncode or not done.exists():raise ValueError((r.stderr.strip().splitlines() or ['No details.'])[-1][:300])
+  return {**json.loads(done.read_text(encoding='utf-8')),'files':{f.relative_to(tmp/'out').as_posix():f.read_text(encoding='utf-8') for f in (tmp/'out').rglob('*') if f.suffix in ('.step','.csv')}}
 def read_changes(rows,allowed):
  """Turn proposed changes into exact setting values. Returns the good ones and, in words, what was wrong with the rest."""
  out,problems={},[]
@@ -119,7 +150,7 @@ Facts about this studio
 - All sizes are in mm. Text has a maximum length. Colours are #rrggbb. A custom colour also needs its matching choice set to Custom.
 - Engraving is lettering cut into metal: the caseback ring, the caseback centre, the case side opposite the crown, the ring around the dial and the crown cap. One lettering style, fill and size applies to all of them. Printed dial text is separate, under Dial. Keep an engraving's wording exactly as the person gave it.
 - For a 4 Hz movement keep center/thirdPin * third/fourthPin = 60 and fourth/escapePin = 16.
-- This is a visual design study. Do not promise water resistance, strength or that it can be manufactured.
+- The case, dial and hands are built around the movement chosen in calibre, normally a bought Swiss one. The manufacturing package gives suppliers what they need to quote and make samples. Only tests on real samples show water resistance and strength, so never promise either.
 """
 def propose(d,q,history,area=None,provider='codex',tools=(),state_now=None,retry=None):
  name=NAMES[provider];ready=state(provider)
@@ -146,7 +177,7 @@ def propose(d,q,history,area=None,provider='codex',tools=(),state_now=None,retry
  changes,problems=read_changes(items('changes'),allowed)
  known={t['name'] for t in tools}
  return dict(note=result['note'],changes={k:v for k,v in changes.items() if v!=d[k]},actions=[dict(name=x['name'],value=str(x.get('value') or '')) for x in items('actions') if x.get('name') in known][:12],problems=problems)
-lock=threading.Lock()
+lock=threading.Lock();building=threading.Lock();cad_lock=threading.Lock()
 class Handler(BaseHTTPRequestHandler):
  def reply(self,data,typ='application/json',code=200):
   if not isinstance(data,bytes):data=json.dumps(data).encode()
@@ -158,19 +189,29 @@ class Handler(BaseHTTPRequestHandler):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!=url or self.headers.get('X-Studio')!=token:return self.send_error(403)
   try:
    n=int(self.headers['Content-Length'])
-   if not 0<n<200000:raise ValueError('Request size')
+   if not 0<n<(5000000 if self.path=='/cad' else 200000):raise ValueError('Request size')
    x=json.loads(self.rfile.read(n))
    if self.path=='/status':return self.reply({n:state(n) for n in NAMES})
    if self.path=='/connect':
     if x.get('provider') not in NAMES:raise ValueError('Invalid provider')
     connect(x['provider']);return self.reply({})
+   if self.path=='/cad-state':return self.reply(cad_state())
+   if self.path=='/cad-setup':
+    with cad_lock:
+     if cad_state()['state'] in ('missing','failed'):cad_job.update(state='installing',error='');threading.Thread(target=cad_install,daemon=True).start()
+    return self.reply(cad_state())
+   if self.path=='/cad':
+    if not isinstance(x.get('recipe'),dict) or not isinstance(x['recipe'].get('parts'),list):raise ValueError('Invalid parts')
+    if not building.acquire(False):raise ValueError('The CAD engine is still busy with the last package.')
+    try:return self.reply(cad_build(x['recipe']))
+    finally:building.release()
    if not valid(x['d']):raise ValueError('Invalid design')
    if self.path=='/stl':
     tool=shutil.which('openscad') or os.environ.get('OPENSCAD')
     if not tool:raise ValueError('Install OpenSCAD on PATH or export SCAD and open it manually.')
     with tempfile.TemporaryDirectory() as tmp:
      args=[tool,'-o','fit.stl']
-     for k,v in scad_values(x['d']).items():args+=['-D',k+'='+str(v)]
+     for k,v in scad_values(x.get('scad')).items():args+=['-D',k+'='+str(v)]
      r=run(args+[str(root/'case.scad')],cwd=tmp)
      if r.returncode:raise ValueError('OpenSCAD render failed')
      return self.reply((Path(tmp)/'fit.stl').read_bytes(),'model/stl')

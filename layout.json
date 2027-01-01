@@ -18,8 +18,10 @@
 "What it says, by place": ["backText", "backCenter", "sideText", "ringText", "crownText"],
 "Lettering": ["engraveFont", "engraveFill", "engraveSize"],
 "Time shown in the picture": ["hour", "minute", "second", "gmtHour"],
+"Movement to build around": ["calibre"],
 "Gear teeth": ["barrel", "centerPin", "center", "thirdPin", "third", "fourthPin", "fourth", "escapePin"],
 "Water resistance": ["depth"],
+"Drawing revision": ["rev"],
 "Winding": ["turns"],
 "Balance": ["amplitude", "balanceI", "lift"]
 }
