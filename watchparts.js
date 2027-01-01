@@ -228,9 +228,13 @@ export function solidBack(kit){
  mesh(new T.CircleGeometry(12.6,128),mat(0xffffff,.3,.6,{map,transparent:true,depthWrite:false}),0,0,-top+.1).rotation.y=pi
  for(let i=0;i<6;i++){let u=i*tau/6;box(12.9*Math.cos(u),12.9*Math.sin(u),-top+.05,1,1.6,.5,mirror,.1).rotation.z=u}
 }
+// The letters around the caseback ring and their height in mm.
+export function backWords(d){
+ let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))]
+ return {chars,size:Math.min(1.15*d.engraveSize,tau*13.6/chars.length*1.25)}}
 // Engraving around the caseback ring. Canvas spans the ring, outer is its radius in mm.
 export function backArt(g,d,outer){
- let metal={Steel:'STAINLESS STEEL',Black:'BLACK STEEL'}[d.caseMetal]||d.caseMetal.toUpperCase(),words=[d.backText,metal,...(d.back==='Solid'?[]:['SAPPHIRE CRYSTAL'])].filter(Boolean).join('  ·  ')+'  ·  ',chars=[...words.repeat(Math.ceil(36/words.length))],size=Math.min(1.15*d.engraveSize,tau*13.6/chars.length*1.25)
+ let {chars,size}=backWords(d)
  g.fillStyle=engraveInk(d);g.textAlign='center';g.textBaseline='middle';g.font=engraveFont(d,size/outer)
  for(let c of chars){g.fillText(c,0,-(13.1+outer)/2/outer);g.rotate(tau/chars.length)}
 }

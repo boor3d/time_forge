@@ -108,7 +108,7 @@ function gears(){
 function build(){
  if(!window.WatchBuild)return []
  let s=WatchBuild.stack(d)
- return [['Crystal needed for '+d.depth+' m',WatchBuild.crystalNeed(d).toFixed(2)+' mm'],['Space behind the rotor',s.room.toFixed(2)+' mm'],['Watch head weight','about '+WatchBuild.headMass(d).toFixed(0)+' g, without '+(s.movement.own?'plates and bridges':'the movement')],...WatchBuild.stacks(d).map(q=>[q.name,q.nominal.toFixed(2)+' mm, '+q.worst.toFixed(2)+' mm if every tolerance is at its worst'])]
+ return [['Crystal needed for '+d.depth+' m',WatchBuild.crystalNeed(d).toFixed(2)+' mm'],['Space behind the rotor',s.room.toFixed(2)+' mm'],['Watch head weight','about '+WatchBuild.headMass(d).toFixed(0)+' g, without '+(s.movement.own?'plates and bridges':'the movement')],...(WatchBuild.bandMass(d)?[['Bracelet weight','about '+WatchBuild.bandMass(d).toFixed(0)+' g']]:[]),...WatchBuild.stacks(d).map(q=>[q.name,q.nominal.toFixed(2)+' mm, '+q.worst.toFixed(2)+' mm if every tolerance is at its worst'])]
 }
 function report(){
  let list=checks(),lines=l=>l.map(([n,v])=>n+': '+v).join('\n')

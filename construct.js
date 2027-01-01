@@ -3,7 +3,7 @@
 // Units are mm. z rises toward the crystal, with the watch height centred on 0. Profiles are [radius,z].
 import {caliber,performance,outline} from './caliber.js'
 import {writer,path,circle,segs,area,volRevolve,arcSweep} from './step.js'
-import {CROWN,METALS,ROMAN,datePos,skipMarker,handOutline,subdialsAt,pusherAngle,glyph,accentHex} from './watchparts.js'
+import {CROWN,METALS,ROMAN,datePos,skipMarker,handOutline,subdialsAt,pusherAngle,glyph,accentHex,backWords} from './watchparts.js'
 import {movement,mismatches} from './movements.js'
 import {bandParts,bandOrder,isMetalBand} from './band.js'
 const pi=Math.PI,tau=pi*2,rad=pi/180
@@ -148,12 +148,12 @@ export function parts(d){
  for(const [i,[x,y,Q]] of subdialsAt(d).entries())hand('Sub-dial hand '+(d.subdials==='Small seconds'?'seconds':i+1),handPath([[.1,-1],[.1,Q*.8-.3],[0,Q*.85]],.35),.1,.2,.1,.22,d.subdials==='Small seconds'?d.second*6:0,{at:[x,y],note:'Hole size and position to the movement maker\'s drawing.'})
  const Rf=Math.max(rc-.8,a+2.3),solid=d.back==='Solid',glass=Math.min(13,thread-1.4)
  const rim=[[Rf-1.2,-top,.15],[Rf,-top+1.2,.15],[Rf,z0],[a+1.9,z0],[a+1.9,z0-.62],[a+.95,z0-.62],[a+.95,z0],[thread,z0],[thread,zt],[thread-.9,zt],[thread-.9,zi]],backP=path(solid?[[0,-top],...rim,[0,zi]]:[[glass-.65,-top],...rim,[glass+.35,zi],[glass+.35,-top+.5],[glass-.65,-top+.5]])
- add('Back',solid?'Caseback':'Caseback ring',metal,{turned:backP,cad:{cut:[rev(backP),...Array.from({length:6},(_,i)=>ext(box(Rf-2,-1,Rf+2,1),-top-1,-top+.7,[],{x:[Math.cos(i*tau/6),Math.sin(i*tau/6),0]}))]}},{process:'Turned, notches milled',finish,note:'Thread M'+D2(thread)+' x 0.5, '+(threadL/.5).toFixed(1)+' turns. Six key notches 2 x 0.7. Engraving: '+([d.backText,solid&&d.backCenter].filter(Boolean).join(' / ')||'none')+'.',key:[['O-ring groove depth',.62,-.02,.02,'Seal squeeze, about 23%','Height gauge'],['O-ring groove width',.95,0,.05,'Room for the O-ring','Vision'],['Thread Ø',D2(thread),-.05,-.02,'Back screws home','Thread gauge'],['Inner face above wrist side',d.backT,-.03,.03,'Rotor clearance','Height gauge']]})
+ add('Back',solid?'Caseback':'Caseback ring',metal,{turned:backP,cad:{cut:[rev(backP),...Array.from({length:6},(_,i)=>ext(box(Rf-2,-1,Rf+2,1),-top-1,-top+.7,[],{x:[Math.cos(i*tau/6),Math.sin(i*tau/6),0]}))]}},{process:'Turned, notches milled',finish,note:'Thread M'+D2(thread)+' x 0.5, '+(threadL/.5).toFixed(1)+' turns. Six key notches 2 x 0.7. Engraving: '+([d.backText,solid&&d.backCenter].filter(Boolean).join(' / ')||'none')+', '+ENGRAVE+' deep.',key:[['O-ring groove depth',.62,-.02,.02,'Seal squeeze, about 23%','Height gauge'],['O-ring groove width',.95,0,.05,'Room for the O-ring','Vision'],['Thread Ø',D2(thread),-.05,-.02,'Back screws home','Thread gauge'],['Inner face above wrist side',d.backT,-.03,.03,'Rotor clearance','Height gauge']]})
  if(!solid){add('Back','Back crystal','Sapphire',{turned:disc(glass,-top+.5,zi-.1)},{process:'Ground and polished',make:'Buy',supplier:'Crystal maker',finish:'polished'});add('Back','Back crystal gasket','Nylon',{turned:disc(glass+.35,-top+.5,zi-.1,glass)},{process:'Moulded',make:'Buy'})}
  add('Back','Caseback O-ring','FKM',{turned:circle([a+1.4,z0-.22],.4)},{make:'Buy',process:'Moulded',note:'0.80 section in a 0.62 groove: 22% squeeze. Shown uncompressed.',key:[['Section Ø',.8,-.03,.03,'Seal squeeze','Vision']]})
  if(seat-zt>.3&&bore-plate>.4){const o=m.over/2+.05,ring=path([[plate+.03,zt+.05],[bore-.1,zt+.05],[bore-.1,seat],...(o>plate+.06?[[o,seat],[o,seat-.42],[plate+.03,seat-.42]]:[[plate+.03,seat]])]);add('Case','Movement ring','Brass',{turned:ring,cad:{cut:[rev(ring),rod(.7,plate-2,bore+1),...push.map(u=>rod(1,plate-2,bore+1,u))]}},{process:'Turned',note:'Add the movement maker\'s casing clamp screws.',key:[['Bore Ø',D2(plate+.03),0,.03,'Movement sits without play','Bore gauge']]})}
  const crownP=path([[1.85,0],[R,0,.25],[R,d.crownL,.4],[0,d.crownL],[0,d.crownL-1.2],[1.85,d.crownL-1.2]]),end=X+d.crownL-1.7
- add('Crown','Crown',metal,{turned:crownP,cad:{common:[rev(crownP),ext(toothed(R,40,.22),-1,d.crownL+1)]}},{uses:[{at:on(X),...across}],process:'Turned, grip milled',finish,note:'Screws down on the tube. The stem thread is S0.90. '+(d.crownText?'Engraving: '+d.crownText+'.':'')})
+ add('Crown','Crown',metal,{turned:crownP,cad:{common:[rev(crownP),ext(toothed(R,40,.22),-1,d.crownL+1)]}},{uses:[{at:on(X),...across}],process:'Turned, grip milled',finish,note:'Screws down on the tube. The stem thread is S0.90. '+(d.crownText?'Engraving: '+d.crownText+', '+ENGRAVE+' deep.':'')})
  add('Crown','Crown tube',metal,T([[1.05,0],[1.75,0],[1.75,end-thread-.1],[1.05,end-thread-.1]]),{uses:[{at:on(thread+.1),...across}],process:'Turned, pressed',note:'Outer thread to match the crown.',key:[['Press Ø',3.5,.01,.03,'Tube press fit and seal','Micrometer']]})
  add('Crown','Crown gasket','FKM',{turned:circle([.8,0],.25)},{uses:[{at:on(r+.6),...across,ref:'Crown gasket 1'},{at:on(r+1.3),...across,ref:'Crown gasket 2'}],make:'Buy',process:'Moulded',note:'Two seals on the crown post. The crown maker sets the final seal set.'})
  const inside=m.own?7:m.over/2+.02,rs=m.own?.55:.45
@@ -195,7 +195,7 @@ function own(d,s,add,turn,P){
 // Pairs that overlap on purpose, and why. The CAD engine reports every other overlap.
 export const MEANT=[['Case middle','Caseback O-ring','O-ring squeeze'],['Crown','Winding stem','stem thread'],['Case middle','Crown tube','press fit'],['Movement ring','Movement','location']]
 // Design features that the parts do not include yet, so nobody orders an incomplete set without knowing.
-export const missing=d=>[movement(d).own&&'movement plates and bridges',!isMetalBand(d)&&'strap shape (the strap is ordered by size, see the parts list)',!movement(d).own&&!movement(d).feet&&'dial feet, because no position was found for this movement',d.bezelType==='Fluted'&&'bezel fluting',d.magnifier==='On'&&d.date!=='None'&&'date magnifier',d.ringText&&'the lettering on the ring around the dial (listed as text)'].filter(Boolean)
+export const missing=d=>[movement(d).own&&'movement plates and bridges',isMetalBand(d)&&'the catch inside the clasp and the link screw threads (bracelet maker\'s standard)',!isMetalBand(d)&&'strap shape (the strap is ordered by size, see the parts list)',!movement(d).own&&!movement(d).feet&&'dial feet, because no position was found for this movement',d.bezelType==='Fluted'&&'bezel fluting',d.magnifier==='On'&&d.date!=='None'&&'date magnifier',d.ringText&&'the lettering on the ring around the dial (listed as text)'].filter(Boolean)
 const volume=p=>p.turned?volRevolve(p.turned):p.plate?[p.plate.outer,...p.plate.holes].reduce((A,q)=>A+area(q),0)*(p.plate.z1-p.plate.z0):area(p.middle.outer)*(p.middle.z1-p.middle.z0)+volRevolve(p.middle.profile)-p.middle.pockets.reduce((v,q)=>v+pi*q.r*q.r*q.depth,0)
 
 const COLOR={Sapphire:[.8,.9,.95],Copper:[.72,.45,.3],Brass:[.85,.68,.35],FKM:[.1,.1,.1],Nylon:[.92,.92,.88],Reference:[.6,.65,.7],Ceramic:[.08,.09,.11],Tungsten:[.45,.45,.47],'Hard steel':[.7,.71,.73]}
@@ -208,9 +208,25 @@ export function step(d,stamp=new Date().toISOString().slice(0,19),only){
   for(const u of p.uses)(groups[p.group]??=[]).push({part,...u,ref:u.ref||p.name})}
  const subs=Object.entries(groups).map(([g,uses],i)=>({part:w.assembly('TF-'+(900+i),g,uses),ref:g}))
  w.assembly('TF-000','Watch '+(d.brandText||''),subs);return w.text()}
+// Lettering as cutting tools, by part name. letters(text,size) gives exact outlines in mm, centred on the text.
+export const ENGRAVE=.12
+function engraving(d,letters){
+ const s=stack(d),out={},k=d.engraveSize,put=(part,text,size,wide,tool)=>{
+  let L=letters(text,size);const w=2*Math.max(0,...L.map(g=>Math.max(...[g.outer.start,...g.outer.segs.map(q=>q.to)].map(q=>Math.abs(q[0])))));if(w>wide)L=letters(text,size*wide/w)
+  for(const g of L)(out[part]??=[]).push(tool(g))}
+ const flat=x=>g=>ext(g.outer,-ENGRAVE,1,g.holes,x),back=d.back==='Solid'?'Caseback':'Caseback ring'
+ // Read from behind, so left and right swap.
+ {const {chars,size}=backWords(d),Rf=Math.max(s.rc-.8,s.a+2.3),R=Math.min((13.1+Rf-1.2)/2,Rf-2.1-size*.45)
+  chars.forEach((c,i)=>{if(!c.trim())return;const q=i*tau/chars.length;put(back,c,size,9,flat({at:[-R*Math.sin(q),R*Math.cos(q),-s.top],x:[-Math.cos(q),-Math.sin(q),0],z:[0,0,-1]}))})}
+ if(d.backCenter&&d.back==='Solid')put(back,d.backCenter,1.7*k,18,flat({at:[0,-4.6,-s.top],x:[-1,0,0],z:[0,0,-1]}))
+ if(d.crownText){const c=d.crownD/6.6;put('Crown',d.crownText,Math.min(3.1,2.6*k)*c,4.6*c,flat({at:[0,0,d.crownL],x:[0,-1,0]}))}
+ // The case side is curved, so the letters stop at a slightly smaller copy of the case outline.
+ if(d.sideText){const f=1-ENGRAVE/s.rc,m=q=>[q[0]*f,q[1]*f],P=caseOutline(d,s.rc),core={start:m(P.start),segs:P.segs.map(g=>({to:m(g.to),...(g.c&&{c:g.c[0]||g.c[1]?m(g.c):g.c,ccw:g.ccw})}))},e=Math.abs(CROWN[d.crownAt])>90?1:-1
+  put('Case middle',d.sideText,1.9*k,17.2,g=>({cut:[ext(g.outer,5,45,g.holes,{at:[0,0,(s.mid[0]+s.mid[1])/2-.05],x:[0,e,0],z:[e,0,0]}),ext(core,-40,40)]}))}
+ return out}
 // What the CAD engine needs to build the finished shapes, check them against each other and write STEP files.
-export const recipe=d=>({name:'Watch '+(d.brandText||''),meant:MEANT.map(q=>q.map(t=>t==='Movement'?d.calibre:t)),parts:parts(d).map(p=>({id:p.id,name:p.name,group:p.group,supplier:p.supplier,reference:!!p.reference,density:p.density,color:shade(p),uses:p.uses,
- solid:p.cad||(p.turned?rev(p.turned):p.plate?ext(p.plate.outer,p.plate.z0,p.plate.z1,p.plate.holes):null)}))})
+export const recipe=(d,letters)=>{const cuts=letters?engraving(d,letters):{};return {name:'Watch '+(d.brandText||''),meant:MEANT.map(q=>q.map(t=>t==='Movement'?d.calibre:t)),parts:parts(d).map(p=>({id:p.id,name:p.name,group:p.group,supplier:p.supplier,reference:!!p.reference,density:p.density,color:shade(p),uses:p.uses,
+ solid:(q=>cuts[p.name]?.length?{engrave:[q,...cuts[p.name]]}:q)(p.cad||(p.turned?rev(p.turned):p.plate?ext(p.plate.outer,p.plate.z0,p.plate.z1,p.plate.holes):null))}))}}
 
 export const cell=t=>{t=String(t??'');if(/^[=+\-@]/.test(t))t="'"+t;return /[",\n]/.test(t)?'"'+t.replaceAll('"','""')+'"':t}
 export function bom(d,only=()=>true){
