@@ -206,9 +206,9 @@ export function crystal(kit){
 }
 export function crown(kit){
  let {d,r,rc,base,box,mesh,metal,mirror,flank,brushed}=kit,k=d.crownD/6.6,e=d.crownD/2-3.3,h=d.crownL,z=kit.crownZ,on=(g,m,x)=>mesh(g.rotateY(pi/2),m,x,0,z)
- if(d.guards==='On')for(let s of [-1,1]){
-  let g=new T.Shape(),y0=3.7+e,clear=y=>Math.sqrt(Math.max(0,(kit.bore+.3)**2-y*y));g.moveTo(clear(y0),s*y0);g.lineTo(r+1.5,s*y0);g.quadraticCurveTo(r+2.35,s*(y0+.05),r+2.25,s*(y0+1));g.bezierCurveTo(r+2,s*(6.6+e),rc*Math.cos(.42)+1.1,s*(rc*Math.sin(.42)-1.6+e),rc*Math.cos(.5),s*rc*Math.sin(.5));for(let k=0;k<=8;k++){const y=7+e-(3.3)*k/8;g.lineTo(clear(y),s*y)}g.closePath()
-  mesh(extrude(g,kit.mid[1]-kit.mid[0]-.5,.32),[brushed,flank],0,0,kit.mid[0]+.3)}
+ for(const {path,z0,z1} of kit.guards){
+  const g=new T.Shape();g.moveTo(...path.start);for(const {to,b} of path.segs)b?g.bezierCurveTo(...b[0],...b[1],...to):g.lineTo(...to)
+  mesh(extrude(g,z1-z0,.3),[brushed,flank],0,0,z0)}
  let body=h-.65
  on(tube(2.5*k,0,3.2,.1,64),metal,r-.8);on(knurl(3.3*k,.38,Math.round(32*k),body,.42,1.6),mirror,r+.375+body/2)
  on(revolve([[0,-.3],[2.86*k,-.3],[2.86*k,.06],[2.5*k,.2],[0,.3]],.1,96),flank,r+h-.25)

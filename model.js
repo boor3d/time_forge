@@ -77,7 +77,7 @@ function build(d){
  function poly(points,z,h,m,b=.03){return mesh(extrude(outline(points),h,b),m,0,0,z)}
  const {D,H,L}=d,levels=Construct.stack(d),{r,rc,a,top,face,mid,crownZ,bore}=levels,w=d.W/2,base=top-4,rise=top-1.59-face
  function pip(R,z,x,y,m=lume){return mesh(revolve([[0,0],[R,0],[R,.05],[R*.6,.13],[0,.15]],.03,48),m,x,y,z)}
- const kit={d,r,rc,a,w,top,base,face,mesh,box,disk,ring,circle,poly,lathe,pip,mat,printed,grain,metal,mirror,flank,brushed,turned,trim,dark,rubber,lume,red,glass,edge,turning,fixed,mid,crownZ,bore,rise,short:short||forced}
+ const kit={guards:Construct.guards(d,levels),d,r,rc,a,w,top,base,face,mesh,box,disk,ring,circle,poly,lathe,pip,mat,printed,grain,metal,mirror,flank,brushed,turned,trim,dark,rubber,lume,red,glass,edge,turning,fixed,mid,crownZ,bore,rise,short:short||forced}
  rig.reach(kit.short?50:Math.hypot(34,wristPath(d).depth+6))
  // Case middle, with lugs that leave it on a tangent, drop toward the wrist and carry a polished chamfer.
  const low=mid[0],edge2=Math.max(rc-.8,a+2.3);lathe([[bore,low],[rc,low],[rc,mid[1]],[bore,mid[1]]],flank,.3);ring(r-1,bore,base-.05,.6,dark)
@@ -91,7 +91,7 @@ function build(d){
  return {y,ring:[[xi,zb+.25],[xi+.25,zb],[xo-.35,zb],[xo,zb+.35],[xo,zt-c],[xo-c,zt],[xi+.16,zt],[xi,zt-.16]]}}
  const stations=[];for(let i=0;i<=26;i++)stations.push(section(4+(tipY-4.45)*i/26,0));for(let i=1;i<=5;i++){let u=i*pi/10;stations.push(section(tipY-.45+.45*Math.sin(u),.45*(1-Math.cos(u))))}
  for(let i of [-1,1])for(let j of [-1,1])loft(stations,[i,j]).forEach((g,k)=>mesh(g,k===5?brushed:k===4?mirror:flank))
- group='Crown';p=new T.Group();p.rotation.z=W.CROWN[d.crownAt]*rad;if(d.crownAt==="4 o'clock")p.position.set(Math.cos(p.rotation.z),Math.sin(p.rotation.z),0).multiplyScalar(1.1);parts[0].add(p);W.crown(kit)
+ group='Crown';p=new T.Group();p.rotation.z=W.CROWN[d.crownAt]*rad;parts[0].add(p);W.crown(kit)
  p=parts[1];group='Strap';strap(kit)
  p=parts[2];group='Dial'
  // The dial is a finished metal base with a separate printed layer on top, as on a real watch.
