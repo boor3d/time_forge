@@ -73,7 +73,8 @@ export function balanceOn(kit,shop,p,q,nuts=true){
  const {mesh,chrome}=kit,{make,gilt,inlay,blued,lift}=shop
   const mid=(p.h0+p.h1)/2
   mesh(make('rim'+p.radius,()=>brush(revolve([[p.radius-.55,p.h0],[p.radius,p.h0],[p.radius,p.h1],[p.radius-.55,p.h1]],.07),'round')),gilt)
-  for(const k of [0,1])lift(mesh(make('arm'+p.radius,()=>{const s=new T.Shape(),l=p.radius-.4;s.moveTo(-l,-.3);s.quadraticCurveTo(0,-.12,l,-.3);s.lineTo(l,.3);s.quadraticCurveTo(0,.12,-l,.3);s.closePath();return brush(extrude(s,.2,.03),[1,0,0])}),gilt),mid-.1).rotation.z=.4+k*pi/2
+  if(nuts)for(const k of [0,1])lift(mesh(make('arm'+p.radius,()=>{const s=new T.Shape(),l=p.radius-.4;s.moveTo(-l,-.3);s.quadraticCurveTo(0,-.12,l,-.3);s.lineTo(l,.3);s.quadraticCurveTo(0,.12,-l,.3);s.closePath();return brush(extrude(s,.2,.03),[1,0,0])}),gilt),mid-.1).rotation.z=.4+k*pi/2
+  else for(const k of [0,1,2])lift(mesh(make('spoke'+p.radius,()=>{const s=new T.Shape(),l=p.radius-.4;s.moveTo(0,-.2);s.lineTo(l,-.42);s.lineTo(l,.42);s.lineTo(0,.2);s.closePath();return brush(extrude(s,.2,.03),[1,0,0])}),gilt),mid-.1).rotation.z=-1.2+k*tau/3
   mesh(make('hub',()=>revolve([[0,p.h0],[.6,p.h0],[.6,p.h1+.1],[0,p.h1+.1]],.04,40)),chrome)
   if(nuts)for(let i=0;i<4;i++){const u=.4+pi/4+i*pi/2;const o=mesh(make('nut',()=>{const s=new T.Shape();for(let k=0;k<8;k++)s[k?'lineTo':'moveTo'](...polar(.36,k*45));s.closePath();return extrude(s,.34,.05)}),inlay,3.32*Math.cos(u),3.32*Math.sin(u),mid);o.rotation.set(0,pi/2,0);o.rotation.order='ZYX';o.rotation.z=u}
   const N=720,turns=13,coil=mesh(make('coil'+q.radius+q.h0,()=>{

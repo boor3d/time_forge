@@ -122,7 +122,8 @@ function build(d){
  if(d.back==='Solid'){group='Back';W.solidBack(kit)}
  else{
  group='Movement';p=new T.Group();p.rotation.y=pi;parts[5].add(p)
- const tray={...kit,forged,chrome,steel}
+ // `inside` opens a group of its own in the one given and draws there from then on.
+ const tray={...kit,forged,chrome,steel,inside:g=>{g.add(p=new T.Group());return p}}
  if(levels.movement.own){p.position.z=levels.seat-1.5;calibre=movement(tray)}else{calibre=null;bought(tray,levels.movement,p,levels.seat)}
  p=parts[5];group='Back'
  // Display back: sapphire in a polished frame, and a sloping flange that leads down to the movement.

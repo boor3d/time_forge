@@ -115,7 +115,7 @@ function report(){
  let list=checks(),lines=l=>l.map(([n,v])=>n+': '+v).join('\n')
  $('stats').textContent=lines([['Case',d.D+' × '+d.H+' mm'],['Lug to lug',d.L+' mm'],['Rim around the crystal',((d.D-d.aperture)/2).toFixed(2)+' mm'],['Strap',d.W+' mm'],...build(),...gears()])
  $('checkCount').hidden=!list.length;$('checkCount').textContent=list.length
- $('partNotes').innerHTML=list.filter(([g])=>g===group).map(([,t])=>'<p>'+t+'</p>').join('')+(group==='Movement'?'<p class=hint style="white-space:pre-line">'+lines(gears())+'</p>':'')
+ $('partNotes').innerHTML=list.filter(([g])=>g===group).map(([,t])=>'<p>'+t+'</p>').join('')+(group==='Movement'&&d.calibre!=='Own design'?'<p class=hint>'+(d.calibre==='Sellita SW200-1'?'The view through the back follows Sellita\'s own drawings of the SW200-1. It is a picture, not CAD data.':'The view through the back borrows the layout of the SW200-1 at the size of this movement, so it will look different in reality.')+'</p>':'')+(group==='Movement'?'<p class=hint style="white-space:pre-line">'+lines(gears())+'</p>':'')
  $('checks').innerHTML='<strong>'+(list.length?list.length+' design check'+(list.length>1?'s':'')+' to look at':'All checks passed')+'</strong>'+list.map(([g,t])=>'<button data-g="'+g+'">'+g+': '+t+'</button>').join('')
  for(let b of $('checks').querySelectorAll('button'))b.onclick=()=>select(b.dataset.g)
  markPreset()
