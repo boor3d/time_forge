@@ -4,26 +4,31 @@
 import {caliber,performance,outline} from './caliber.js'
 import {writer,path,circle,segs,area,volRevolve,arcSweep} from './step.js'
 import {CROWN,METALS,ROMAN,datePos,skipMarker,handOutline,subdialsAt,pusherAngle,glyph,accentHex,backWords} from './watchparts.js'
-import {movement,mismatches} from './movements.js'
+import {movement,mismatches,handLevels} from './movements.js'
 import {bandParts,bandOrder,isMetalBand} from './band.js'
 const pi=Math.PI,tau=pi*2,rad=pi/180
-const DIAL=.4,HANDS=1.65,AIR=.35,ROTOR_AIR=.3
+const DIAL=.4,HANDS=1.65,AIR=.35,ROTOR_AIR=.35
 const INSERT=['Dive','GMT','Tachymeter']
 
 // Every level and radius that parts share. The 3D model, the section and the exports all read these.
 export function stack(d){
- const top=d.H/2,r=d.D/2,rc=r-.3,a=d.aperture/2,m=movement(d),lift=d.gmtHand==='On'?.3:0,face=top-d.crystalT-AIR-HANDS-lift,seat=face-DIAL
+ const top=d.H/2,r=d.D/2,rc=r-.3,a=d.aperture/2,m=movement(d),lift=d.gmtHand==='On'?.3:0,face=top-d.crystalT-Math.max(AIR+HANDS+lift,m.posts?m.posts[2]-DIAL+.3:0),seat=face-DIAL
  const crownZ=seat-m.stem,mid=[-top+2.2,Math.max(top-4.3,crownZ+2.05)],back=-top+d.backT,rotor=seat-m.height,insert=INSERT.includes(d.bezelType)
  const neck=insert?top-1.6:top-1.05,under=top-d.crystalT,bore=a+.4,thread=a+.85
  const threadL=Math.min(1.9,crownZ-.6-mid[0]-.2)
  return {top,r,rc,a,face,seat,mid,crownZ,back,rotor,neck,under,bore,thread,threadL,insert,open:2*(a-.5),room:rotor-back,lift,movement:m,plate:m.fit/2,crownX:r+.2}}
-// Crown guards seen from the front with the crown along +x, and the heights they stand between. The 3D view and the CAD file share them.
+// Gap between crown and case. Sellita asks for 0.02 to 0.10.
+const CROWN_GAP=.06
+// Crown shoulder and guards seen from the front with the crown along +x, and the heights they stand between. The 3D view and the CAD file share them.
 export function guards(d,s=stack(d)){
- if(d.guards!=='On')return []
- const {r,rc}=s,y0=d.crownD/2+.3,q=Math.asin(Math.min(.95,(y0+4.2)/rc)),e=[(rc-.2)*Math.cos(q),(rc-.2)*Math.sin(q)],flip=v=>[v[0],-v[1]]
+ const {r,rc}=s,w=d.crownD/2+.28,x0=rc-3,x1=s.crownX-CROWN_GAP
+ // A flat shoulder brings the case out to the crown, so that a knock pushes on the case and not on the stem.
+ const shoulder={path:{start:[x0,-w],segs:[[x1,-w],[x1,w],[x0,w],[x0,-w]].map(to=>({to}))},z0:s.mid[0]+.3,z1:s.mid[1]-.1}
+ if(d.guards!=='On')return [shoulder]
+ const y0=d.crownD/2+.3,q=Math.asin(Math.min(.95,(y0+4.2)/rc)),e=[(rc-.2)*Math.cos(q),(rc-.2)*Math.sin(q)],flip=v=>[v[0],-v[1]]
  const p={start:[rc-2.2,y0],segs:[{to:[r+1.5,y0]},{to:[r+1.9,y0+.9],b:[[r+1.9,y0],[r+2,y0+.4]]},{to:e,b:[[r+1.6,y0+2.4],[e[0]+.9,e[1]-1.3]]},{to:[(rc-2.2)*Math.cos(q),(rc-2.2)*Math.sin(q)]},{to:[rc-2.2,y0]}]}
  const z0=Math.max(s.mid[0],s.crownZ-2.1),z1=Math.min(s.mid[1],s.crownZ+2.1)
- return [{path:p,z0,z1},{path:back({start:flip(p.start),segs:p.segs.map(g=>({to:flip(g.to),...(g.b&&{b:g.b.map(flip)})}))}),z0,z1}]}
+ return [shoulder,{path:p,z0,z1},{path:back({start:flip(p.start),segs:p.segs.map(g=>({to:flip(g.to),...(g.b&&{b:g.b.map(flip)})}))}),z0,z1}]}
 // Lugs seen from the side. They leave the case level at `from` and fall toward the wrist by these amounts at the tip.
 export const lugs=d=>({from:9,tip:d.L/2,top:.9+1.2*d.lugDrop,bottom:.5*d.lugDrop})
 export const barHeight=(d,s=stack(d))=>{const l=lugs(d);return s.mid[0]-l.bottom*((l.tip-1.45-l.from)/(l.tip-l.from))**2+1.4}
@@ -112,7 +117,7 @@ export function parts(d){
  const body={cut:[{fuse:[{common:[ext(plan,z0-l.bottom-1,mid[1]),ext(side,-40,40,[],{x:[0,1,0],z:[1,0,0]})]},...guards(d,s).map(guard),rev(disc(a+1.17,mid[1]-1,neck))]},
   rev(disc(rc+.02,z0-6,z0)),rev([[0,z0-3],[thread,z0-3],[thread,zt+.15],[bore,zt+.15],[bore,face],[a-.5,face],[a-.5,under],[a+.42,under],[a+.42,neck+2],[0,neck+2]]),
   ...(turns?[rev(turns.groove),...turns.pins.map(q=>rev(disc(.2,mid[1]-1,mid[1]+1),{at:[...q,0]}))]:[]),
-  rod(1.05,bore-1,thread+.2),rod(1.75,thread+.1,r+3),rod(R+.2,r+.1,r+9),...push.flatMap(u=>[rod(.8,bore-1,thread+.2,u),rod(1.2,thread+.1,r+3,u)]),
+  rod(1.05,bore-1,thread+.2),rod(1.75,thread+.1,r+3),rod(R+.2,X-CROWN_GAP,r+9),...push.flatMap(u=>[rod(.8,bore-1,thread+.2,u),rod(1.2,thread+.1,r+3,u)]),
   ...[-1,1].flatMap(i=>[-1,1].map(j=>rev(disc(.525,0,.9),{at:[i*(d.W/2-.08),j*(d.L/2-1.45),barZ],z:[i,0,0],x:[0,0,1]})))]}
  const finish={Brushed:'satin brushed, polished chamfers',Polished:'mirror polished',Blasted:'fine bead blasted'}[d.caseFinish]+(metal==='Black'?', then black DLC':'')
  add('Case','Case middle',metal,{middle:{outer:plan,z0:mid[0],z1:mid[1],profile:open,rc,pockets:[-1,1].flatMap(i=>[-1,1].map(j=>({at:[i*(d.W/2+.12),j*(d.L/2-1.45),barZ],r:.525,depth:.7})))},cad:body},{process:'Milled and turned',finish,note:'Back thread M'+D2(thread)+' x 0.5. Break all sharp edges 0.1.',blank:'This page shows the turned body and the plan of the lugs. The lug curve, crown guards and crown hole are in the STEP file made with the CAD engine.',
@@ -132,7 +137,8 @@ export function parts(d){
  add('Crystal','Crystal gasket','Nylon',T([[a,under],[a+.42,under],[a+.42,neck-.05],[a,neck-.05]]),{process:'Moulded',make:'Buy',supplier:'Case maker',note:'Drawn at its pressed size. The gasket maker sets the free size for a 0.05 to 0.10 squeeze.'})
  const feet=(m.feet||[]).map(([x,y])=>[x*Math.cos(turn)-y*Math.sin(turn),x*Math.sin(turn)+y*Math.cos(turn)]),at=datePos(d),W=m.window,holes=[circle([0,0],m.hole/2,false),...subdialsAt(d).map(([x,y])=>circle([x,y],.35,false))];if(at)holes.push(back(box(at[0]-W[0]/2,at[1]-W[1]/2,at[0]+W[0]/2,at[1]+W[1]/2)))
  add('Dial','Dial','Brass',P(circle([0,0],a+.3),holes,seat,face),{process:'Stamped, finished and printed',finish:d.dialFinish.toLowerCase()+', '+(d.dial==='Custom'?d.dialColor:d.dial),note:(feet.length?'Two copper feet, see their own page.':'Two feet to the movement maker\'s dial drawing.')+' Artwork is in the dial folder.',key:[['Outer Ø',D2(a+.3),-.05,0,'Drops into the case','Micrometer'],['Thickness',DIAL,-.02,.02,'Hand clearance','Micrometer'],['Centre hole Ø',m.hole,0,.06,'Clears the hour wheel','Pin gauge'],...(at?[['Date window centre from middle',m.date,-.05,.05,'Date sits in its window','Vision']]:[])]})
- if(feet.length)add('Dial','Dial foot','Copper',{turned:disc(m.foot/2,0,FOOT)},{uses:feet.map((q,i)=>({at:[...q,seat],z:[0,0,-1],ref:'Dial foot '+(i+1)})),process:'Turned, soldered or welded on',note:'Position from the dial centre, crown at 3 o\'clock, seen from the front: '+m.feet.map(q=>q.map(v=>v.toFixed(2)).join(', ')).join(' and ')+'. Confirm the position and the length with '+m.maker+'.',key:[['Foot Ø',m.foot,-.02,0,'Enters the movement','Micrometer'],['Distance between the feet',Math.hypot(feet[0][0]-feet[1][0],feet[0][1]-feet[1][1]),-.03,.03,'Both feet enter together','Vision']]})
+ const footL=m.footL||FOOT
+ if(feet.length)add('Dial','Dial foot','Copper',{turned:disc(m.foot/2,0,footL)},{uses:feet.map((q,i)=>({at:[...q,seat],z:[0,0,-1],ref:'Dial foot '+(i+1)})),process:'Turned, soldered or welded on',note:'Position from the dial centre, crown at 3 o\'clock, seen from the front: '+m.feet.map(q=>q.map(v=>v.toFixed(2)).join(', ')).join(' and ')+(m.footL?'. Length '+m.footL+' +0 / -0.10.':'. Confirm the position and the length with '+m.maker+'.'),key:[['Foot Ø',m.foot,-.014,0,'Enters the movement','Micrometer'],['Distance between the feet',Math.hypot(feet[0][0]-feet[1][0],feet[0][1]-feet[1][1]),-.03,.03,'Both feet enter together','Vision']]})
  const L=face,q=d.markerSize,note1='Two pins 0.3 mm, riveted or glued. Luminous fill '+d.lumeColor+'.'
  {const bars=[],dots=[],text=d.marker==='Roman'||d.marker==='Arabic'
   for(let i=1;i<12;i++){if(skipMarker(d,i)||text||d.marker==='3-6-9'&&i%3===0)continue;const u=i*30*rad;(d.marker==='Round'&&i%3?dots:bars).push({at:[(a-3)*Math.sin(u),(a-3)*Math.cos(u),L],x:[Math.cos(u),-Math.sin(u),0],ref:'Marker '+i})}
@@ -147,17 +153,18 @@ export function parts(d){
  // Hands. Each has a pipe that presses on its post, sized to the movement.
  const point=deg=>({x:[Math.cos(deg*rad),-Math.sin(deg*rad),0]}),blade=(len,wide,b)=>handOutline(d.hands,len,wide,1,b),[bh,bm,bs]=m.bores
  const hand=(name,outer,thick,hole,pipe,z,deg,x={})=>add('Hands',name,x.material||hands,{...P(outer,[circle([0,0],hole/2,false)],0,thick),...(pipe>0&&{cad:{cut:[{fuse:[ext(outer,0,thick),rev(disc(hole/2+(hole>.5?.2:.12),-pipe,thick))]},rev(disc(hole/2,-pipe-1,thick+1))]}})},{uses:[{at:[...(x.at||[0,0]),L+z],...point(deg)}],process:'Stamped, diamond cut',key:[['Hole Ø',hole,-.01,0,'Holds on its post. Agree the squeeze with the hand maker','Pin gauge']],note:x.note||'Fill the blade recess with luminous paint '+d.lumeColor+'. Recess depth 0.08.'})
- hand('Hour hand',handPath(blade(a*d.hourLen/100,1.7*d.handW,-1),Math.max(1.25,bh/2+.3)),.17,bh,lift?.1:.3,.82+lift,(d.hour%12+d.minute/60)*30)
- hand('Minute hand',handPath(blade(a*d.minLen/100,1.36*d.handW,-1),Math.max(1.05,bm/2+.3)),.17,bm,.1,1.12+lift,d.minute*6)
+ const [hz,mz,sz]=handLevels(d)
+ hand('Hour hand',handPath(blade(a*d.hourLen/100,1.7*d.handW,-1),Math.max(1.25,bh/2+.3)),.17,bh,lift?.1:.3,hz,(d.hour%12+d.minute/60)*30)
+ hand('Minute hand',handPath(blade(a*d.minLen/100,1.36*d.handW,-1),Math.max(1.05,bm/2+.3)),.17,bm,.1,mz,d.minute*6)
  if(lift){const h=.8*a;hand('GMT hand',handPath([[.17,-1],[.17,h-2.6],[1.15,h-2.55],[0,h]],1.3),.12,m.gmt||1.8,.08,.54,(d.gmtHour+d.minute/60)*15,{note:'Colour '+accentHex(d)+'.'})}
- if(d.secondHand!=='None'&&d.subdials!=='Small seconds')hand('Seconds hand',secondsPath(a),.12,bs,.2,1.44+lift,d.subdials==='Chronograph'?0:d.second*6,{material:'Brass',note:'The tail is sized to balance the hand on its pivot. Colour '+accentHex(d)+'.'})
- for(const [i,[x,y,Q]] of subdialsAt(d).entries())hand('Sub-dial hand '+(d.subdials==='Small seconds'?'seconds':i+1),handPath([[.1,-1],[.1,Q*.8-.3],[0,Q*.85]],.35),.1,.2,.1,.22,d.subdials==='Small seconds'?d.second*6:0,{at:[x,y],note:'Hole size and position to the movement maker\'s drawing.'})
+ if(d.secondHand!=='None'&&d.subdials!=='Small seconds')hand('Seconds hand',secondsPath(a),.12,bs,.15,sz,d.subdials==='Chronograph'?0:d.second*6,{material:'Brass',note:'The tail is sized to balance the hand on its pivot. Colour '+accentHex(d)+'.'})
+ for(const [i,[x,y,Q]] of subdialsAt(d).entries())hand('Sub-dial hand '+(d.subdials==='Small seconds'?'seconds':i+1),handPath([[.1,-1],[.1,Q*.8-.3],[0,Q*.85]],.35),.1,.2,.1,.15,d.subdials==='Small seconds'?d.second*6:0,{at:[x,y],note:'Hole size and position to the movement maker\'s drawing.'})
  const Rf=Math.max(rc-.8,a+2.3),solid=d.back==='Solid',glass=Math.min(13,thread-1.4)
  const rim=[[Rf-1.2,-top,.15],[Rf,-top+1.2,.15],[Rf,z0],[a+1.9,z0],[a+1.9,z0-.62],[a+.95,z0-.62],[a+.95,z0],[thread,z0],[thread,zt],[thread-.9,zt],[thread-.9,zi]],backP=path(solid?[[0,-top],...rim,[0,zi]]:[[glass-.65,-top],...rim,[glass+.35,zi],[glass+.35,-top+.5],[glass-.65,-top+.5]])
  add('Back',solid?'Caseback':'Caseback ring',metal,{turned:backP,cad:{cut:[rev(backP),...Array.from({length:6},(_,i)=>ext(box(Rf-2,-1,Rf+2,1),-top-1,-top+.7,[],{x:[Math.cos(i*tau/6),Math.sin(i*tau/6),0]}))]}},{process:'Turned, notches milled',finish,note:'Thread M'+D2(thread)+' x 0.5, '+(threadL/.5).toFixed(1)+' turns. Six key notches 2 x 0.7. Engraving: '+([d.backText,solid&&d.backCenter].filter(Boolean).join(' / ')||'none')+', '+ENGRAVE+' deep.',key:[['O-ring groove depth',.62,-.02,.02,'Seal squeeze, about 23%','Height gauge'],['O-ring groove width',.95,0,.05,'Room for the O-ring','Vision'],['Thread Ø',D2(thread),-.05,-.02,'Back screws home','Thread gauge'],['Inner face above wrist side',d.backT,-.03,.03,'Rotor clearance','Height gauge']]})
  if(!solid){add('Back','Back crystal','Sapphire',{turned:disc(glass,-top+.5,zi-.1)},{process:'Ground and polished',make:'Buy',supplier:'Crystal maker',finish:'polished'});add('Back','Back crystal gasket','Nylon',{turned:disc(glass+.35,-top+.5,zi-.1,glass)},{process:'Moulded',make:'Buy'})}
  add('Back','Caseback O-ring','FKM',{turned:circle([a+1.4,z0-.22],.4)},{make:'Buy',process:'Moulded',note:'0.80 section in a 0.62 groove: 22% squeeze. Shown uncompressed.',key:[['Section Ø',.8,-.03,.03,'Seal squeeze','Vision']]})
- if(seat-zt>.3&&bore-plate>.4){const o=m.over/2+.05,ring=path([[plate+.03,zt+.05],[bore-.1,zt+.05],[bore-.1,seat],...(o>plate+.06?[[o,seat],[o,seat-.42],[plate+.03,seat-.42]]:[[plate+.03,seat]])]);add('Case','Movement ring','Brass',{turned:ring,cad:{cut:[rev(ring),rod(.7,plate-2,bore+1),...push.map(u=>rod(1,plate-2,bore+1,u))]}},{process:'Turned',note:'Add the movement maker\'s casing clamp screws.',key:[['Bore Ø',D2(plate+.03),0,.03,'Movement sits without play','Bore gauge']]})}
+ if(seat-zt>.3&&bore-plate>.4){const o=m.over/2+.05,deep=(m.shape?1.2:.4)+.02,ring=path([[plate+.03,zt+.05],[bore-.1,zt+.05],[bore-.1,seat],...(o>plate+.06?[[o,seat],[o,seat-deep],[plate+.03,seat-deep]]:[[plate+.03,seat]])]);add('Case','Movement ring','Brass',{turned:ring,cad:{cut:[rev(ring),rod(.7,plate-2,bore+1),...push.map(u=>rod(1,plate-2,bore+1,u))]}},{process:'Turned',note:'Add the movement maker\'s casing clamp screws.',key:[['Bore Ø',D2(plate+.03),0,.03,'Movement sits without play','Bore gauge']]})}
  const crownP=path([[1.85,0],[R,0,.25],[R,d.crownL,.4],[0,d.crownL],[0,d.crownL-1.2],[1.85,d.crownL-1.2]]),end=X+d.crownL-1.7
  add('Crown','Crown',metal,{turned:crownP,cad:{common:[rev(crownP),ext(toothed(R,40,.22),-1,d.crownL+1)]}},{uses:[{at:on(X),...across}],process:'Turned, grip milled',finish,note:'Screws down on the tube. The stem thread is S0.90. '+(d.crownText?'Engraving: '+d.crownText+', '+ENGRAVE+' deep.':'')})
  add('Crown','Crown tube',metal,T([[1.05,0],[1.75,0],[1.75,end-thread-.1],[1.05,end-thread-.1]]),{uses:[{at:on(thread+.1),...across}],process:'Turned, pressed',note:'Outer thread to match the crown.',key:[['Press Ø',3.5,.01,.03,'Tube press fit and seal','Micrometer']]})
@@ -168,9 +175,9 @@ export function parts(d){
  add('Strap','Spring bar','Hard steel',T([[0,0],[.5,0],[.5,.6],[.9,.6],[.9,d.W+.64],[.5,d.W+.64],[.5,d.W+1.24],[0,d.W+1.24]]),{uses:[1,-1].map(j=>({at:[-d.W/2-.62,j*(d.L/2-1.45),barZ],z:[1,0,0],x:[0,1,0],ref:j>0?'Spring bar 12':'Spring bar 6'})),make:'Buy',process:'Turned',note:'Ø1.8, tips Ø1.0.'})
  if(isMetalBand(d))bandParts(d,s,add,barZ,{ext,rev,disc})
  if(!m.own){
-  // A plain block of the published size, with the wider flange on the dial side.
-  const o=m.over/2,mid1=seat-m.height*.6
-  add('Movement',d.calibre,'Reference',{turned:path([[0,s.rotor],[plate-.4,s.rotor],[plate-.4,mid1],[plate,mid1],...(o>plate?[[plate,seat-.4],[o,seat-.4]]:[]),[o,seat],[0,seat]]),cad:feet.length?{cut:[rev([[0,s.rotor],[plate-.4,s.rotor],[plate-.4,mid1],[plate,mid1],...(o>plate?[[plate,seat-.4],[o,seat-.4]]:[]),[o,seat],[0,seat]]),...feet.map(q=>rev(disc(m.foot/2+.02,seat-FOOT-.1,seat+1),{at:[...q,0]}))]}:undefined},{make:'Buy',process:'Bought complete',reference:true,note:'Size envelope only. Ask '+m.maker+' for the official CAD model and casing drawing.'})}
+  // The outline from the maker's drawing where there is one, else a plain block with the wider flange on the dial side.
+  const o=m.over/2,mid1=seat-m.height*.6,block=path(m.shape?m.shape.map(([x,y])=>[x,seat-y]):[[0,s.rotor],[plate-.4,s.rotor],[plate-.4,mid1],[plate,mid1],...(o>plate?[[plate,seat-.4],[o,seat-.4]]:[]),[o,seat],[0,seat]])
+  add('Movement',d.calibre,'Reference',{turned:block,cad:feet.length?{cut:[rev(block),...feet.map(q=>rev(disc(m.foot/2+.02,seat-footL-.1,seat+1),{at:[...q,0]}))]}:undefined},{make:'Buy',process:'Bought complete',reference:true,note:(m.shape?'Order hand fitting height 2, the standard one. ':'')+'Size envelope only. Ask '+m.maker+' for the official CAD model and casing drawing.'})}
  else own(d,s,add,turn,P)
  for(const p of out){p.volume=volume(p);p.density=DENSITY[p.material]||0;p.materialName=NAMES[p.material]||p.material;p.qty=p.uses.length;if(METALS[p.material]&&(p.group==='Hands'||p.group==='Dial'))p.materialName='Brass, '+p.material.toLowerCase()+' finish',p.density=DENSITY.Brass;p.mass=p.reference?null:p.volume*p.density/1000}
  return out}
@@ -249,7 +256,7 @@ export function stacks(d){
  const s=stack(d),top=Math.max(...parts(d).filter(p=>p.group==='Hands').map(p=>p.uses[0].at[2]+p.plate.z1))
  return [
   {name:'Top hand to crystal',nominal:s.under-top,least:.1,by:[['Crystal ledge to dial seat',.03],['Dial thickness',.02],['Height the hand is pressed to',.05],['Hand flatness',.05],['Hand post height (assumed, confirm with the movement maker)',.03]]},
-  {name:'Rotor to caseback',nominal:s.room,least:.1,by:[['Dial seat to bottom face',.03],['Caseback inner face',.03],['Movement height (assumed, confirm)',.05],['Caseback screwed home',.02],['Rotor up and down play (assumed, confirm)',.05]]}
+  {name:'Rotor to caseback',nominal:s.room,least:.1,by:[['Dial seat to bottom face',.03],['Caseback inner face',.03],['Movement height',.1],['Caseback screwed home',.02],['Rotor up and down play (assumed, confirm)',.05]]}
  ].map(q=>{const t=q.by.map(x=>x[1]),sum=t.reduce((a,b)=>a+b,0);return {...q,worst:q.nominal-sum,likely:q.nominal-Math.hypot(...t)}})}
 // Squeeze on the caseback O-ring, least and most, as a share of its section.
 export const squeeze=()=>{const f=(s,g)=>(s-g)/s;return [f(.77,.64),f(.8,.62),f(.83,.6)]}
@@ -261,6 +268,8 @@ export function checks(d){
  if(m.over/2>s.bore-.15)add('Crystal','The '+d.calibre+' is too wide for this case. Use a crystal of at least '+(m.over-.5).toFixed(1)+' mm, or a smaller movement.')
  if(d.crystalT<need-1e-9)add('Crystal','The crystal is too thin for '+d.depth+' m. It needs about '+(Math.ceil(need*10)/10).toFixed(1)+' mm.')
  if(s.neck-s.under<.4)add('Crystal','The crystal is too thin for its gasket to grip. Use '+(d.crystalT+.4-(s.neck-s.under)).toFixed(1)+' mm or more with this bezel.')
+ {const q=d.markerSize,reach=Math.max(...['Roman','Arabic'].includes(d.marker)?[3+1.25*q]:[3.4+1.8*q,3+1.51*q])
+  if(handLevels(d)[0]<.55&&s.a*d.hourLen/100>s.a-reach-.1)add('Hands','The hour hand runs into the markers. Shorten it to '+Math.floor((s.a-reach-.1)/s.a*100)+'% or less, or make the markers smaller.')}
  if(s.room<ROTOR_AIR)add('Case','The movement does not fit: '+(s.room<0?'it needs '+(ROTOR_AIR-s.room).toFixed(1)+' mm more height. Try '+(Math.ceil((d.H+ROTOR_AIR-s.room)*10-1e-6)/10).toFixed(1)+' mm.':'only '+s.room.toFixed(2)+' mm is left between the rotor and the back, and it needs '+ROTOR_AIR+' mm.'))
  if(s.threadL/.5<2.5)add('Back','The caseback thread has only '+Math.max(0,s.threadL/.5).toFixed(1)+' turns. Use at least 2.5, with a taller case.')
  if(s.crownZ-1.75<s.mid[0]+.4)add('Crown','The crown tube breaks through the bottom of the case. Make the case taller or the crystal thinner.')

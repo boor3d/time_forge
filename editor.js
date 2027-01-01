@@ -135,7 +135,7 @@ const ABOUT={Blackwater:'Black diver on rubber',Polar:'White diver, black hands'
 const styled=n=>raised({...d,...Object.fromEntries(LOOK.map(k=>[k,defaults[k]])),...PRESETS[n]})
 function raised(x){
  if(!window.WatchBuild)return x
- let need=.3-WatchBuild.stack(x).room;return need>1e-6?{...x,H:Math.min(F.H[3],+(Math.ceil((x.H+need)/F.H[4]-1e-6)*F.H[4]).toFixed(2))}:x}
+ let need=.35-WatchBuild.stack(x).room;return need>1e-6?{...x,H:Math.min(F.H[3],+(Math.ceil((x.H+need)/F.H[4]-1e-6)*F.H[4]).toFixed(2))}:x}
 $('presets').innerHTML=Object.keys(PRESETS).map(n=>'<button data-n="'+n+'">'+n+'<small>'+(ABOUT[n]||'')+'</small></button>').join('')
 for(let b of $('presets').children)b.onclick=()=>change(styled(b.dataset.n))
 function markPreset(){for(let b of $('presets').children){let on=!differs(styled(b.dataset.n)).length;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
