@@ -4,7 +4,7 @@ import * as T from 'three'
 import {FontLoader} from 'three/addons/loaders/FontLoader.js'
 import {revolve,tube,knurl,extrude,brush,dome,ridge} from './shapes.js'
 import {engraveCrown,engraveFont,engraveInk} from './engraving.js'
-import {movement} from './movements.js'
+import {movement,handLevels} from './movements.js'
 import typeface from 'three/examples/fonts/helvetiker_bold.typeface.json'
 const pi=Math.PI,tau=pi*2,rad=pi/180
 const font=new FontLoader().parse(typeface)
@@ -68,9 +68,9 @@ export function handOutline(style,h,wide,f,b){
 export const secondReach=a=>.94*a/13.6
 export function hands(kit){
  let {d,a,face,poly,box,disk,ring,pip,mesh,trim,lume,red}=kit
- let turns=[-(d.hour%12+d.minute/60)*30*rad,-d.minute*6*rad]
+ let levels=handLevels(d),up=levels[2]-1.44,turns=[-(d.hour%12+d.minute/60)*30*rad,-d.minute*6*rad]
  for(let n of [0,1])kit.turning(n?'minute':'hour',()=>{
-  let h=a*(n?d.minLen:d.hourLen)/100,wide=(n?1.36:1.7)*d.handW,hub=n?1.05:1.25,z=face+(n?1.12:.82),turn=turns[n],part=(pts,m=trim,up=0,t=.17,b=.05)=>poly(pts,z+up,t,m,b).rotation.z=turn
+  let h=a*(n?d.minLen:d.hourLen)/100,wide=(n?1.36:1.7)*d.handW,hub=n?1.05:1.25,z=face+levels[n],turn=turns[n],part=(pts,m=trim,up=0,t=.17,b=.05)=>poly(pts,z+up,t,m,b).rotation.z=turn
   ring(hub,.3,z+.085,.19,trim,.05)
   if(d.hands==='Mercedes'&&!n){
    let R=1.72*d.handW,c=h*.62,x=-Math.sin(turn)*c,y=Math.cos(turn)*c,stem=.42*d.handW
@@ -97,18 +97,18 @@ export function hands(kit){
  if(d.secondHand!=='None'&&d.subdials!=='Small seconds')kit.turning('second',()=>{
   // Small dials get a shorter hand so the tip clears the dial ring.
   let k=secondReach(a),hand=(pts,z,h,m,b)=>poly(pts.map(([x,y])=>[x,y*k]),z,h,m,b).rotation.z=u,ball=d.secondHand==='Lollipop'
-  hand([[-.17,-4.4],[.17,-4.4],[ball?.09:.045,ball?10.1:13.6],[ball?-.09:-.045,ball?10.1:13.6]],face+1.44,.1,red,.025)
+  hand([[-.17,-4.4],[.17,-4.4],[ball?.09:.045,ball?10.1:13.6],[ball?-.09:-.045,ball?10.1:13.6]],face+up+1.44,.1,red,.025)
   // The counterweight balances the hand, so the luminous disc needs a much heavier one.
-  if(ball)hand([[-.5,-6.4],[.5,-6.4],[.8,-5.8],[.55,-2.3],[.2,-1.4],[-.2,-1.4],[-.55,-2.3],[-.8,-5.8]],face+1.41,.18,red,.05);else hand([[-.42,-4.7],[.42,-4.7],[.3,-2.2],[-.3,-2.2]],face+1.43,.13,red,.04)
-  if(ball){hand([[-.085,11.9],[.085,11.9],[.045,13.6],[-.045,13.6]],face+1.44,.1,red,.02)
-   let x=-11*k*Math.sin(u),y=11*k*Math.cos(u);ring(.98,.68,face+1.5,.15,red,.04,x,y);pip(.7,face+1.46,x,y)}
-  disk(.78,face+1.52,.22,red)})
- else disk(.78,face+1.38,.4,trim)
+  if(ball)hand([[-.5,-6.4],[.5,-6.4],[.8,-5.8],[.55,-2.3],[.2,-1.4],[-.2,-1.4],[-.55,-2.3],[-.8,-5.8]],face+up+1.41,.18,red,.05);else hand([[-.42,-4.7],[.42,-4.7],[.3,-2.2],[-.3,-2.2]],face+up+1.43,.13,red,.04)
+  if(ball){hand([[-.085,11.9],[.085,11.9],[.045,13.6],[-.045,13.6]],face+up+1.44,.1,red,.02)
+   let x=-11*k*Math.sin(u),y=11*k*Math.cos(u);ring(.98,.68,face+up+1.5,.15,red,.04,x,y);pip(.7,face+up+1.46,x,y)}
+  disk(.78,face+up+1.52,.22,red)})
+ else disk(.78,face+up+1.38,.4,trim)
  for(let [i,[x,y,R]] of subdialsAt(d).entries()){
   let q=d.subdials==='Small seconds'?u:[0,0,-d.second*6*rad][i],m=d.subdials==='Small seconds'?red:trim
   let draw=()=>{box(-Math.sin(q)*R*.3,Math.cos(q)*R*.3,face+.2,.2,R*1.1,.08,m).rotation.z=q;disk(.32,face+.22,.16,m)}
   if(d.subdials==='Small seconds'||i===2)kit.turning('second',draw,x,y);else kit.turning('rest',draw,x,y)}
- mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+1.62)
+ mesh(revolve([[0,0],[.42,0],[.42,.1],[0,.17]],.05,48),trim,0,0,face+up+1.62)
 }
 // Snailed floor a little below the dial, with a polished chamfer round the edge.
 export function subdialWells(kit,base){
