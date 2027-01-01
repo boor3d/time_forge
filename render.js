@@ -54,11 +54,14 @@ export function studioRenderer(panel){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(25,1,5,800)
  scene.environment=lightTent(renderer)
  const lamp=(color,power)=>{
-  const l=new T.DirectionalLight(color,power),c=l.shadow.camera;l.castShadow=true;l.shadow.mapSize.set(2048,2048)
+  const l=new T.DirectionalLight(color,power),c=l.shadow.camera;l.castShadow=true;l.shadow.mapSize.set(3072,3072)
   c.left=c.bottom=-50;c.right=c.top=50;c.near=1;c.far=240;l.shadow.bias=-.0004;l.shadow.normalBias=.035;l.shadow.autoUpdate=false
   scene.add(l);return l}
  const key=lamp(0xfffaf2,2.1),dome=lamp(0,1),keyDir=new T.Vector3(-.42,.62,.75).normalize()
  dome.shadow.radius=0;dome.position.set(0,0,120)
+ // Shadow maps cover this radius in mm. Smaller is sharper.
+ function reach(R){for(const l of [key,dome]){const c=l.shadow.camera;if(c.right===R)continue;c.left=c.bottom=-R;c.right=c.top=R;c.updateProjectionMatrix()}}
+ const dim=on=>{scene.environmentIntensity=on?.035:1;key.intensity=on?.02:2.1}
  let angle=0
  const Y=new T.Vector3(0,1,0),aim=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3()
  // Place the key light, optionally at a random point of its softbox so shadows get a real penumbra.
@@ -74,7 +77,7 @@ export function studioRenderer(panel){
  const show=pass({a:{},b:{},k:{value:0}},'vec4 c=mix(texture2D(a,q),texture2D(b,q),k);float cover=clamp(c.a,0.,1.);gl_FragColor=vec4(c.rgb/max(cover,1e-4),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*cover,cover);')
  const use=(p,values)=>{for(const k in values)p.material.uniforms[k].value=values[k]}
 
- let goal=96,n=0,hook=null,dirty=true,queued=false,still=0,began=0
+ let goal=96,n=0,frameWork=null,hook=null,dirty=true,queued=false,still=0,began=0
  function present(){
   const t=Math.min(1,n/24);use(show,{a:live.texture,b:sum.texture,k:t*t*(3-2*t)});renderer.setRenderTarget(null);show.render(renderer)}
  function quick(){
@@ -94,6 +97,7 @@ export function studioRenderer(panel){
   use(blend,{a:sum.texture,b:frame.texture,k:1/(n+1)});renderer.setRenderTarget(next);blend.render(renderer);[sum,next]=[next,sum];n++}
  function tick(){
   queued=false
+  if(frameWork){if(panel.clientWidth){frameWork(performance.now());quick()}return queue()}
   if(dirty)quick()
   else if(n<goal&&performance.now()-still>140){
    if(!n)began=performance.now()
@@ -103,6 +107,8 @@ export function studioRenderer(panel){
   if(n<goal)queue()}
  function queue(){if(!queued){queued=true;requestAnimationFrame(tick)}}
  function render(){dirty=true;queue()}
+ // While the watch runs, every frame is a quick one. Refinement resumes when it stops.
+ function play(work){frameWork=work||null;render()}
  function resize(){
   const w=panel.clientWidth,h=panel.clientHeight;if(!w||!h)return
   camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)
@@ -110,6 +116,6 @@ export function studioRenderer(panel){
   quick();queue()}
  function turn(a){angle=a;scene.environmentRotation.y=a;render()}
  // A still image waits for the full quality result.
- function shot(){if(dirty)quick();while(n<goal)refine();present();return renderer.domElement.toDataURL('image/png')}
- return {scene,camera,renderer,render,resize,turn,shot,onrender:f=>hook=f,progress:()=>dirty?0:n/goal}
+ function shot(){if(dirty)quick();while(n<goal)refine();present();if(frameWork)queue();return renderer.domElement.toDataURL('image/png')}
+ return {scene,camera,renderer,render,resize,turn,shot,reach,dim,play,onrender:f=>hook=f,progress:()=>dirty?0:n/goal}
 }

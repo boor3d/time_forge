@@ -1,9 +1,9 @@
 // 2D drawings made from the same part outlines as the STEP file: the section, the movement plan and the part sheets.
 import {stack,parts,trace,halfProfile,headMass,crystalNeed,missing} from './construct.js'
-import {caliber,outline,HEIGHT,PLATE} from './caliber.js'
+import {caliber,outline,PLATE} from './caliber.js'
 import {segs,circle} from './step.js'
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=v=>+v.toFixed(3)
-const FILL={Sapphire:'#b6dae5',Brass:'#c9a052',FKM:'#23262a',Nylon:'#e8e6da',Ceramic:'#2d3238',Tungsten:'#6f747a','Hard steel':'#a9b0b6',Gold:'#d9a94f','Rose gold':'#d0937a',Bronze:'#9a6c3d',Titanium:'#94918d',Black:'#3a3e44',Steel:'#b9bfc4'}
+const FILL={Sapphire:'#b6dae5',Brass:'#c9a052',FKM:'#23262a',Nylon:'#e8e6da',Ceramic:'#2d3238',Tungsten:'#6f747a','Hard steel':'#a9b0b6',Gold:'#d9a94f','Rose gold':'#d0937a',Bronze:'#9a6c3d',Titanium:'#94918d',Black:'#3a3e44',Reference:'#8fa0ab',Steel:'#b9bfc4'}
 const P=(d,f,s='#10161b',w=.05)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`
 const text=(x,y,t,z=1.3,c='#99daca',a='middle')=>`<text x="${n(x)}" y="${n(y)}" text-anchor="${a}" font-size="${z}" font-family="Arial" fill="${c}">${esc(t)}</text>`
 const line=(x,y,u,v,c='#77c1ae',w=.08)=>`<path stroke="${c}" stroke-width="${w}" fill="none" d="M${n(x)} ${n(y)}L${n(u)} ${n(v)}"/>`
@@ -12,20 +12,20 @@ const line=(x,y,u,v,c='#77c1ae',w=.08)=>`<path stroke="${c}" stroke-width="${w}"
 export function section(d,dims){
  const s=stack(d),list=parts(d),side=d.crownAt==="9 o'clock"?-1:1,out=[],{top,r}=s
  const fill=p=>FILL[p.material]||'#b9bfc4',rect=(x0,x1,z0,z1,f)=>P(`M${n(x0)} ${n(-z1)}H${n(x1)}V${n(-z0)}H${n(x0)}Z`,f)
- const c=caliber(d),level=h=>s.seat-(h+1.5)
+ const own=s.movement.own,level=h=>s.seat-(h+1.5)
  for(const p of list){
-  if(['Case','Bezel','Crystal','Back'].includes(p.group)&&(p.turned||p.middle))for(const k of [-1,1])out.push([p.name==='Case middle'?0:2,P(trace(halfProfile(p),([x,z])=>[k*x,-z],k>0),fill(p))])
+  if((['Case','Bezel','Crystal','Back'].includes(p.group)||p.reference)&&(p.turned||p.middle))for(const k of [-1,1])out.push([p.name==='Case middle'?0:p.reference?1:2,P(trace(halfProfile(p),([x,z])=>[k*x,-z],k>0),fill(p))])
   else if(p.name==='Dial')out.push([2,rect(-s.a-.3,-1.1,s.seat,s.face,fill(p))+rect(1.1,s.a+.3,s.seat,s.face,fill(p))])
-  else if(p.group==='Hands'){const z=p.uses[0].at[2],R=p.name==='Seconds hand'?.78:p.name==='Minute hand'?1.05:1.25;out.push([3,rect(-R,R,z,z+p.plate.z1,fill(p))])}
-  else if(p.group==='Crown')for(const u of p.uses){const X=Math.hypot(u.at[0],u.at[1]);for(const k of [-1,1])out.push([4+(p.name==='Crown'),P(trace(p.turned,([q,l])=>[side*(X+l),-(s.crownZ+k*q)],side*k<0),fill(p))])}}
+  else if(p.group==='Hands'&&!p.name.startsWith('Sub-dial')){const z=p.uses[0].at[2],R=p.name==='Seconds hand'?.78:p.name==='Minute hand'?1.05:1.25;out.push([3,rect(-R,R,z,z+p.plate.z1,fill(p))])}
+  else if(p.group==='Crown'&&!p.name.startsWith('Pusher'))for(const u of p.uses){const X=Math.hypot(u.at[0],u.at[1]);for(const k of [-1,1])out.push([4+(p.name==='Crown'),P(trace(p.turned,([q,l])=>[side*(X+l),-(s.crownZ+k*q)],side*k<0),fill(p))])}}
  // Movement parts show the width that the cut really passes through.
- for(const p of c.parts){const w=p.tip**2-p.y**2;if(w<=0)continue;const h=Math.sqrt(w),x=-p.x*side;if(p.kind==='rotor'){for(const k of [-1,1])out.push([1,rect(k<0?-p.radius:p.radius-2.6,k<0?-p.radius+2.6:p.radius,level(p.h1),level(p.h0),'#6f747a')]);continue}out.push([1,rect(x-h,x+h,level(p.h1),level(p.h0),p.kind==='wheel'?'#c9a052':p.kind==='rotor'?'#6f747a':'#a9b0b6')])}
+ if(own)for(const p of caliber(d).parts){const w=p.tip**2-p.y**2;if(w<=0)continue;const h=Math.sqrt(w),x=-p.x*side;if(p.kind==='rotor'){for(const k of [-1,1])out.push([1,rect(k<0?-p.radius:p.radius-2.6,k<0?-p.radius+2.6:p.radius,level(p.h1),level(p.h0),'#6f747a')]);continue}out.push([1,rect(x-h,x+h,level(p.h1),level(p.h0),p.kind==='wheel'?'#c9a052':p.kind==='rotor'?'#6f747a':'#a9b0b6')])}
  let g=out.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join('')
  if(dims){
   const y=top+3,peak=top+(d.crystal==='Domed'?1:d.crystal==='Box'?1.1:0)
   g+=line(-r,y,r,y)+line(-r,y-.8,-r,y+.8)+line(r,y-.8,r,y+.8)+text(0,y+1.8,'Ø '+d.D+' mm')
   const x=-side*(r+3);g+=line(x,-peak,x,top)+line(x-.8,-peak,x+.8,-peak)+line(x-.8,top,x+.8,top)+text(x-side*3,.4,n(top+peak)+' mm')
-  g+=text(0,-peak-6.2,'Crystal '+d.crystalT+' mm, needs '+crystalNeed(d).toFixed(2)+' mm for '+d.depth+' m')+text(0,-peak-4.2,'Movement '+(2*PLATE).toFixed(1)+' × '+HEIGHT.toFixed(1)+' mm, '+s.room.toFixed(2)+' mm free behind the rotor')+text(0,-peak-2.2,'Watch head about '+headMass(d).toFixed(0)+' g without plates and bridges')}
+  g+=text(0,-peak-6.2,'Crystal '+d.crystalT+' mm, needs '+crystalNeed(d).toFixed(2)+' mm for '+d.depth+' m')+text(0,-peak-4.2,d.calibre+', Ø '+s.movement.fit+' × '+s.movement.height+' mm, '+s.room.toFixed(2)+' mm free behind the rotor')+text(0,-peak-2.2,'Watch head about '+headMass(d).toFixed(0)+' g'+(own?' without plates and bridges':' without the movement'))}
  return g}
 
 // The movement from the back at twice size, with the real tooth shapes in their running positions.
@@ -38,8 +38,10 @@ export function movement(d){
  for(const j of c.jewels)s+=`<circle cx="${n(j.x*k)}" cy="${n(-j.y*k)}" r=".7" fill="#c0364f"/>`
  const A=c.axes,label=(q,t,dy=0)=>text(q.x*k,-q.y*k+dy,t,1.25,'#fff9df')
  s+=label(A.barrel,'Barrel '+d.barrel,.4)+label({x:0,y:-1.2},'Centre '+d.center+' / '+d.centerPin)+label(A.third,'Third '+d.third+' / '+d.thirdPin,-2)+label({x:-1.6,y:-2.6},'Fourth '+d.fourth+' / '+d.fourthPin)+label(A.escape,'Escape 15 / '+d.escapePin,6)+label(A.balance,'Balance',-3)
- return s+text(0,28.6,'Seen from the back · 2:1 · module '+c.parts.filter(p=>['barrel','centreWheel','thirdWheel','fourthWheel'].includes(p.id)).map(p=>p.module.toFixed(3)).join(' / ')+' mm',1.2)}
+ return s+text(0,28.6,(d.calibre==='Own design'?'':'Design study. Your watch uses the '+d.calibre+'. ')+'Seen from the back · 2:1 · module '+c.parts.filter(p=>['barrel','centreWheel','thirdWheel','fourthWheel'].includes(p.id)).map(p=>p.module.toFixed(3)).join(' / ')+' mm',1.2)}
 
+// 31.84 +0.02 / 0
+export const size=(v,lo,hi)=>{const f=q=>q?(q>0?'+':'−')+Math.abs(q):'0';return v.toFixed(Math.abs(v*100%1)>1e-6&&Math.abs(v*100%1-1)>1e-6?3:2)+(lo===-hi?' ±'+hi:' '+f(hi)+' / '+f(lo))}
 // One A4 page per part: true outline, ordinate dimensions, material, mass and tolerances.
 const SCALES=[20,10,5,4,2,1]
 const fit=(w,h,W,H)=>SCALES.find(k=>w*k<=W&&h*k<=H)||.5
@@ -69,21 +71,24 @@ function plateView(outer,holes,cx,cy,W,H){
  const [l,b]=map([x0,y0]),[q,t]=map([x1,y1])
  g+=line(l,b+3,l,b+9,thin,.15)+line(q,b+3,q,b+9,thin,.15)+line(l,b+7,q,b+7,thin,.15)+text((l+q)/2,b+11.5,(x1-x0).toFixed(2),3.4,ink)+line(q+3,t,q+9,t,thin,.15)+line(q+3,b,q+9,b,thin,.15)+line(q+7,t,q+7,b,thin,.15)+text(q+9,(t+b)/2+1,(y1-y0).toFixed(2),3.4,ink,'start')
  return {g,k}}
-export function sheets(d,date=new Date().toISOString().slice(0,10)){
- const list=parts(d),name=d.brandText||'Watch',pages=[]
- const page=(i,title,body,rows,scale)=>`<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path fill="#eef2f4" d="M0 0h2v2H0z"/><path d="M0 0V2" stroke="#8a969d" stroke-width=".25"/></pattern></defs><path d="M8 8H289V202H8Z" fill="none" stroke="#111" stroke-width=".4"/>${body}<path d="M187 150H289M187 150V202" fill="none" stroke="#111" stroke-width=".4"/>${text(190,157,title,5,'#111','start')}${rows.map(([a,b],j)=>text(190,163+j*4.6,a,2.9,'#567','start')+text(214,163+j*4.6,b,2.9,'#111','start')).join('')}${text(12,199,'Exact outlines are in the STEP file. Tolerances are starting values to agree with the manufacturer.',2.8,'#567','start')}${text(284,157,scale,3.4,'#111','end')}</svg>`
- const S=section(d,true).replaceAll('#99daca','#111').replaceAll('#77c1ae','#456')
- pages.push(page(0,name+' assembly',`<g transform="translate(140 88) scale(4.2)">${S}</g>`+text(148,14,'Section through the crown axis',4,'#111')+text(12,192,'Not included: '+missing(d).join(', ')+'.',2.8,'#111','start'),[['Size',`Ø ${d.D} × ${d.H} mm, ${d.L} mm lug to lug`],['Water rating',d.depth+' m (calculated, not tested)'],['Parts',list.length+' different, '+list.reduce((m,p)=>m+p.qty,0)+' in total'],['Mass','about '+headMass(d).toFixed(0)+' g as listed'],['Date',date]],''))
+// `only` picks the parts for one supplier. Without it the set starts with the whole watch.
+export function sheets(d,date=new Date().toISOString().slice(0,10),only){
+ const list=parts(d).filter(p=>!p.reference&&(!only||only(p))),name=d.brandText||'Watch',pages=[]
+ const page=(i,title,body,rows,scale)=>`<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path fill="#eef2f4" d="M0 0h2v2H0z"/><path d="M0 0V2" stroke="#8a969d" stroke-width=".25"/></pattern></defs><path d="M8 8H289V202H8Z" fill="none" stroke="#111" stroke-width=".4"/>${body}<path d="M187 150H289M187 150V202" fill="none" stroke="#111" stroke-width=".4"/>${text(190,157,title,5,'#111','start')}${rows.map(([a,b],j)=>text(190,163+j*4.6,a,2.9,'#567','start')+text(214,163+j*4.6,b,Math.min(2.9,140/String(b).length),'#111','start')).join('')}${text(12,199,'mm. The STEP file is the exact shape. Tolerances are starting values to agree with the manufacturer. Break sharp edges 0.1.',2.8,'#567','start')}${text(284,157,scale,3.4,'#111','end')}</svg>`
+ if(!only){const S=section(d,true).replaceAll('#99daca','#111').replaceAll('#77c1ae','#456')
+ pages.push(page(0,name+' assembly',`<g transform="translate(140 88) scale(4.2)">${S}</g>`+text(148,14,'Section through the crown axis',4,'#111')+text(12,192,'Not included: '+missing(d).join(', ')+'.',2.8,'#111','start'),[['Revision',d.rev||'-'],['Movement',d.calibre],['Size',`Ø ${d.D} × ${d.H} mm, ${d.L} mm lug to lug`],['Water rating',d.depth+' m (calculated, not tested)'],['Parts',list.length+' different, '+list.reduce((m,p)=>m+p.qty,0)+' in total'],['Mass','about '+headMass(d).toFixed(0)+' g as listed'],['Date',date]],''))}
  list.forEach((p,i)=>{
   let v,g='',thick=''
   if(p.turned)v=turnedView(p.turned,135,68,190,72)
   else if(p.plate){v=plateView(p.plate.outer,p.plate.holes,130,80,200,115);thick=(p.plate.z1-p.plate.z0).toFixed(2)+' mm'}
   else{v=plateView(p.middle.outer,[circle([0,0],stack(d).a-.5,false)],62,80,80,105);const h=turnedView(halfProfile(p),200,68,120,60);g=h.g+text(200,20,'Section between the lugs',3.4,'#111')}
-  const rows=[['Part',p.id+'   Quantity '+p.qty],['Material',p.materialName],['Mass',p.mass.toFixed(3)+' g each'],['Process',p.process]];if(thick)rows.push(['Thickness',thick+'  ±0.03'])
-  rows.push(['Tolerances',p.gear?'Tooth outline ±0.005, bore H6':'Diameters ±0.02, heights ±0.03'])
+  const rows=[['Part',p.id+'   Revision '+(d.rev||'-')+'   Quantity '+p.qty],['Material',p.materialName],['Mass',p.mass.toFixed(3)+' g each'],['Process',p.process]];if(p.finish)rows.push(['Finish',p.finish]);if(thick)rows.push(['Thickness',thick+'  ±0.03'])
+  rows.push(['Tolerances',p.gear?'Tooth outline ±0.005, bore H6':p.key?.length?'As listed, others ±0.05':'Diameters ±0.02, heights ±0.03'])
   if(p.gear)g+=text(12,20,`${p.gear.teeth} teeth, module ${p.gear.module.toFixed(4)}, pitch Ø ${p.gear.pitch.toFixed(3)}, tip Ø ${p.gear.tip.toFixed(3)}, cycloidal`,3.4,'#111','start')
   if(p.plate){const round=p.plate.holes.filter(h=>h.segs.length===1).map(h=>'Ø '+(2*Math.hypot(h.start[0]-h.segs[0].c[0],h.start[1]-h.segs[0].c[1])).toFixed(2));if(round.length)g+=text(12,25,'Centre hole '+round[0],3.4,'#111','start')}
-  ;(p.holes||[]).forEach(([a,b],j)=>g+=text(12,184+j*4.6,a+': '+b,3,'#111','start'))
-  if(p.note)g+=text(12,193.6,p.note,3,'#111','start')
-  rows.push(['Date',date]);pages.push(page(i+1,p.name,v.g+g,rows,'Scale '+(v.k<1?'1:2':v.k+':1')))})
+  ;(p.holes||[]).forEach(([a,b],j)=>g+=text(12,14+j*4.4,a+': '+b,3,'#111','start'))
+  if(p.middle)g+=text(12,23,'Datum A is the axis of the dial bore. Crystal seat, neck and back thread run out 0.02 or less to A.',3,'#111','start')+text(12,27.4,p.blank,3,'#111','start')
+  ;(p.key||[]).forEach(([what,v,lo,hi,why],j)=>{if(!j)g+=text(12,152.5,'Sizes to measure on every sample',3.2,'#111','start')+text(78,152.5,'mm',2.8,'#567','start')+text(110,152.5,'Why it matters',2.8,'#567','start');g+=text(12,156.6+j*3.9,what,2.9,'#111','start')+text(78,156.6+j*3.9,size(v,lo,hi),2.9,'#111','start')+text(110,156.6+j*3.9,why,2.9,'#111','start')})
+  if(p.note)g+=text(12,194.4,p.note,Math.min(3,340/p.note.length),'#111','start')
+  rows.push(['Supplier',p.supplier+'   '+date]);pages.push(page(i+1,p.name,v.g+g,rows,'Scale '+(v.k<1?'1:2':v.k+':1')))})
  return `<!doctype html><html lang=en><meta charset=utf-8><title>${esc(name)} drawings</title><style>@page{size:A4 landscape;margin:0}body{margin:0;background:#ccd3d7}svg{display:block;width:297mm;height:210mm;margin:0 auto 6mm;background:#fff;break-after:page}@media print{body{background:#fff}svg{margin:0}}</style>${pages.join('')}</html>`}

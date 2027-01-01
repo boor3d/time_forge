@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101519;color:#e0e6e8;font:14px/1.5 Arial,sans-serif}header,nav,.row,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{padding:16px 3%;border-bottom:1px solid #33414a}b{letter-spacing:3px}small,footer,.hint{color:#9baeb9;font:12px/1.6 monospace}header small{margin-right:auto}button,input,select,textarea{font:inherit;color:inherit;background:#202a31;border:1px solid #39464f;border-radius:6px;padding:7px 10px;max-width:100%}button,select{cursor:pointer}button:hover,.on{border-color:#86cfbe;color:#a8efdf}.primary{background:#9ce4ce;color:#10211c;font-weight:600}.primary:hover{color:#000}button:disabled{opacity:.5}main{display:grid;grid-template-columns:minmax(0,1fr) 345px}aside{background:#161d22;padding:20px;border-left:1px solid #33414a}article{position:sticky;top:0;align-self:start;padding:18px 3%;background:radial-gradient(#40505c77 1px,transparent 1px) 0 0/20px 20px}svg{display:block;width:100%;height:clamp(350px,64vh,810px);touch-action:none;cursor:grab}footer{justify-content:space-between;border-top:1px solid #31404b;padding:12px 0}label{display:flex;align-items:center;justify-content:space-between;margin:6px 0}input[type=number],select{width:108px;min-height:34px}input[type=range]{width:32%;accent-color:#96e7ce}h3{font:600 12px monospace;color:#9ce4ce;letter-spacing:2px;margin:12px 0}textarea{width:100%;resize:vertical}details{border-top:1px solid #39464f;margin-top:16px;padding-top:12px}summary{cursor:pointer}#note,#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffcb8e}#stats{padding:9px;background:#0c1216;border-radius:6px;margin:12px 0}#msg{max-width:100%}@media(max-width:820px){main{display:block}article{position:relative}svg{height:48vh}aside{border:none}header small{display:none}}
 
-#viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}
+#viewport{height:clamp(350px,64vh,820px);background:radial-gradient(ellipse at 45% 42%,#44515b,#222b34 60%,#141a21);overflow:hidden;border-radius:12px;margin:10px 0;position:relative}#viewport.dark{background:radial-gradient(ellipse at 45% 42%,#0d1215,#05080a 70%)}
 #viewport canvas{display:block;touch-action:none}#studioBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#studioBar label{font-size:12px;gap:6px}#studioBar input{width:85px}#studioBar button{padding:6px 9px}#tabs{flex-wrap:nowrap}#tabs button{white-space:nowrap}article{background:#101519}#viewport:after{content:'BP–01   /   VISUAL STUDY';position:absolute;left:16px;bottom:14px;font:10px monospace;letter-spacing:2px;pointer-events:none;color:#bac9ce}#art[hidden],[hidden],#studioBar[hidden]{display:none!important} @media(max-width:820px){#viewport{height:50vh}nav button{font-size:12px;padding:7px}header{gap:5px}button{font-size:13px}}
 #thread{max-height:260px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}#thread div{padding:9px 12px;background:#222d36;border-radius:8px;margin-bottom:9px}#thread strong{color:#9ce4ce;font-size:12px;display:block}#thread div.me{background:#25413e}
 #presets button,#groups button,#partTools button{padding:5px 9px;font-size:13px}#groups{gap:5px;margin:12px 0 8px}#groups .off{opacity:.55;text-decoration:line-through}#partTools{margin-bottom:8px}input[type=text]{width:180px;min-height:34px}input[type=color]{width:108px;height:34px;padding:3px}
@@ -41,7 +41,7 @@ aside{padding:0;overflow:auto;min-height:0}#steps{position:sticky;top:0;z-index:
 <div id=review hidden><button id=apply class=primary>Apply</button> <button id=reject>Discard</button></div>
 <details><summary>Privacy</summary><p class=hint>The model you pick, Claude or Codex, gets your message, the last 12 chat entries and the current settings, only when you send. It uses your own login and plan limits.</p></details></section>
 <article><nav><div id=tabs class=row></div><button id=pickArea>Select area</button></nav><div id=viewport hidden></div><svg id=art xmlns="http://www.w3.org/2000/svg"></svg>
-<div id=studioBar hidden><div class=set><span class=lead>View</span><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button></div><div class=set><span class=lead>Inspect</span><button id=Layers aria-pressed=false>Explode</button><label id=spreadBox hidden>Spread<input type=range id=spread min=0 max=100 value=0></label><button id=measure aria-pressed=false>Measure</button><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><label>Light<input id=light type=range min=0 max=360 value=0></label></div></div>
+<div id=studioBar hidden><div class=set><span class=lead>View</span><button id=Studio>Studio</button><button id=Front>Front</button><button id=Crown>Crown</button><button id=Back>Back</button><button id=Bracelet>Bracelet</button></div><div class=set><span class=lead>Inspect</span><button id=Layers aria-pressed=false>Explode</button><label id=spreadBox hidden>Spread<input type=range id=spread min=0 max=100 value=0></label><button id=measure aria-pressed=false>Measure</button><label>Cutaway<input id=cut type=range min=0 max=100 value=0></label><label>Light<input id=light type=range min=0 max=360 value=0></label><button id=bandLength aria-pressed=false title="Show only the first links, so the watch head stands alone">Short bracelet</button><button id=run aria-pressed=false title="Run the movement and the hands">Run</button><button id=night aria-pressed=false title="Lights out, so the lume glows">Night</button></div></div>
 <footer id=bottom><span id=info></span><button id=minus>−</button><button id=fit>Fit</button><button id=plus>+</button><button id=dim>Dimensions</button></footer>
 <div id=msg role=status></div><p class=hint id=caption></p></article>
 <aside><nav id=steps aria-label="Design steps"><button data-step=start>1 Start</button><button data-step=design>2 Design</button><button data-step=check>3 Check<span class=count id=checkCount hidden></span></button><button data-step=export>4 Export</button></nav>
@@ -49,12 +49,14 @@ aside{padding:0;overflow:auto;min-height:0}#steps{position:sticky;top:0;z-index:
 <h3>Saved designs</h3><p class=hint>Kept in this browser. Compare lists what differs from the current design.</p><div id=versions><div class=row><input type=text id=versionName maxlength=40 placeholder="Name" aria-label="Name for this design"><button id=keep>Save current</button></div><div id=versionList></div><div id=diff></div></div>
 <h3>Other ways to start</h3><div class=row><button id=open>Open design file</button><input type=file hidden id=file accept=".json"><button id=reset>Start over</button></div></section>
 <section class=step id=step-design hidden><p class=hint>Choose a part here or click it on the watch.</p><div id=groups aria-label="Watch parts"></div><div id=partHead><h2 id=partName></h2><div class=row id=partTools></div></div><button id=hiddenNote hidden></button><div id=partNotes></div><div id=params></div></section>
-<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>Water rating, crystal strength, power reserve and clearances are calculated from standard formulas, not tested. The movement has no plates, bridges or shock protection yet. Have a watchmaker review everything before you order parts.</p></section>
+<section class=step id=step-check hidden><h3>Design checks</h3><p class=hint>Click a problem to go to the part that fixes it.</p><div id=checks></div><h3>Measurements</h3><div id=stats></div><h3>Not checked</h3><p class=hint>Water rating, crystal strength, power reserve and clearances are calculated from standard formulas, not tested. Only real samples show whether the watch is water resistant and strong. Movement sizes are published figures, so check them against the maker's own drawing. Have a watchmaker review everything before you order parts.</p></section>
 <section class=step id=step-export hidden><h3>Pictures and 3D</h3><p id=asShown hidden></p>
 <div class=out><div><p>Picture</p><small>PNG of the 3D view, clear background</small></div><button id=shot>PNG</button></div>
 <div class=out><div><p>3D model</p><small>GLB for Blender, web viewers and AR</small></div><button id=glb>GLB</button></div>
 <div class=out><div><p>Drawing</p><small>SVG at real size, in mm</small></div><div class=row><select id=drawingPick aria-label="Drawing to export"><option value=0>Front<option value=1>Dial<option value=2>Section<option value=3>Gears</select><button id=svg>SVG</button></div></div>
-<h3>Manufacturing</h3><p class=hint>The case, dial, hands and moving parts as separate, exact solids. Have the maker confirm tolerances before cutting metal.</p>
+<h3>Manufacturing</h3><p class=hint>Send the package to suppliers for quotes and samples. Nothing is ready to cut until they have confirmed the sizes.</p>
+<div class=out><div><p>Manufacturing package</p><small>Specification, 3D files, drawings, inspection sheets and print artwork, in one folder per supplier</small></div><button id=package class=primary>ZIP</button></div>
+<div class=out id=cadBox><div><p>CAD engine</p><small id=cadState></small></div><button id=cadSetup hidden>Set up</button></div>
 <div class=out><div><p>STEP assembly</p><small>For SolidWorks, Fusion, CATIA and machine shops</small></div><button id=step>STEP</button></div>
 <div class=out><div><p>Part drawings</p><small>One page per part with sizes. Print it to PDF</small></div><button id=sheets>Drawings</button></div>
 <div class=out><div><p>Parts list</p><small>Material, weight and process, for Excel</small></div><button id=bom>CSV</button></div>
@@ -83,7 +85,7 @@ queueMicrotask(()=>window.placeAreas?.())
 let s=artwork(mode)
 $('art').innerHTML=s;$('art').setAttribute('viewBox',[-32/zoom+pan[0],-30/zoom+pan[1],64/zoom,60/zoom].join(' '));$('info').textContent=Math.round(zoom*100)+'% / mm · drag to pan'
 edited()
-$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exports use the solid case envelope only.','Dial artwork • scale reference is crystal diameter. Confirm dial seating and feet separately.','Section through the crown axis, from the same parts as the STEP file. Plates, bridges and strap are not shown.','The movement from the back, with real tooth shapes in their running positions. A part turns red when it runs into another one.'][mode]
+$('caption').textContent=['Front elevation • Illustrative lugs and fittings. Exact shapes are in the STEP file.','Dial artwork • scale reference is crystal diameter. The package has print artwork with outlined lettering.','Section through the crown axis, from the same parts as the STEP file. The bought movement is a plain block of its published size.','The movement from the back, with real tooth shapes in their running positions. A part turns red when it runs into another one.'][mode]
 }
 </script>
 <script>__EDITOR__</script>
@@ -104,6 +106,23 @@ $('file').onchange=async e=>{try{change(complete(JSON.parse(await e.target.files
 click('svg',()=>{let m=+$('drawingPick').value;download(['front','dial','section','train'][m]+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="64mm" height="60mm" viewBox="-32 -30 64 60">'+artwork(m)+'</svg>')})
 // Building every part takes a moment, so show the message first.
 const making=(id,label,name,make)=>click(id,()=>{$('msg').textContent='Preparing '+label+'…';setTimeout(()=>{try{download(name,make());$('msg').textContent=label+' ready. Not included yet: '+WatchBuild.missing(d).join(', ')+'.'}catch(e){console.error(e);$('msg').textContent='These sizes do not fit together, so the '+label+' could not be made. Look at the design checks first.'}},30)})
+// The CAD engine is a separate download that runs on this computer. Without it the package holds simpler shapes.
+const CAD={offline:'Open Time Forge from TimeForge.cmd to get the finished shapes. This page makes simpler ones.',missing:'Makes the finished shapes, such as curved lugs and the crown hole, and checks every part for collisions. Downloads about 200 MB once and uses about 1.1 GB of disk.',installing:'Installing. This takes a few minutes and you can keep working.',ready:'Ready. The package gets finished shapes and a collision check, which takes about a minute.',failed:'The install did not finish. '}
+let cad='offline'
+async function cadState(path='cad-state'){
+ let r={state:'offline'};if(local)try{r=await post(path)}catch(e){r={state:'failed',error:e.message}}
+ cad=r.state;$('cadState').textContent=CAD[cad]+(r.error||'');$('cadSetup').hidden=cad!=='missing'&&cad!=='failed';if(cad==='installing')setTimeout(cadState,5000)}
+click('cadSetup',()=>cadState('cad-setup'));setTimeout(cadState)
+click('package',async()=>{
+ let x={...d},B=window.WatchBuild,say=t=>$('msg').textContent=t,exact,note='';$('package').disabled=true
+ try{
+  if(cad==='ready'){say('Building the finished shapes and checking them for collisions. This takes about a minute.');try{exact=await post('cad',{recipe:B.recipe(x)})}catch(e){note=' The CAD engine stopped, so the shapes are the simpler ones. '+e.message}}
+  say('Writing the package…');await new Promise(r=>setTimeout(r,30))
+  let files=B.packageFiles(x,{exact,problems:checks(x),art:{dial:B.dialArtwork(x),bezel:B.stack(x).insert&&B.bezelArtwork(x)}})
+  download('manufacturing.zip',B.zip(files))
+  say('Package ready'+(exact?', '+(exact.problems.length?exact.problems.length+' fit problem'+(exact.problems.length>1?'s':'')+' found. See the fit report':'no parts collide'):'')+'. Open items are listed at the top of the specification.'+note)}
+ catch(e){console.error(e);say('These sizes do not fit together, so the package could not be made. Look at the design checks first.')}
+ $('package').disabled=false})
 making('step','STEP file','assembly.step',()=>WatchBuild.step(d));making('bom','parts list','parts.csv',()=>WatchBuild.bom(d));making('sheets','drawings','drawings.html',()=>WatchBuild.sheets(d))
 click('scad',()=>download('case.scad',Object.entries(scadValues(d)).reduce((t,[k,v])=>t.replace(RegExp('\\b'+k+'=[0-9.-]+;'),k+'='+v+';'),template)))
 async function post(path,data={}){
@@ -112,7 +131,7 @@ async function post(path,data={}){
  if(r.ok&&path==='stl')return await r.blob()
  let x=await r.json();if(!r.ok)throw Error(x.error);return x
 }
-click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
+click('stl',async()=>{$('msg').textContent='Rendering…';try{download('fit.stl',await post('stl',{d,scad:scadValues(d)}));$('msg').textContent='Fit model ready'}catch(e){$('msg').textContent=e.message}})
 const who=()=>$('provider').selectedOptions[0].text
 let states={},poll
 function showLogin(){
@@ -204,7 +223,9 @@ try{
  window.sync3=()=>{cancelAnimationFrame(frame);if(active)frame=requestAnimationFrame(()=>{if(active){v3.build(d);$('caption').textContent='Click a part to edit it · Drag to orbit · Scroll or pinch to zoom · Right-drag to pan'}})}
  choose.onclick=()=>toggle(true);toggle(true);v3.build(d)
  const spread=t=>{$('spread').value=t;$('spreadBox').hidden=!t;$('Layers').className=t?'on':'';$('Layers').setAttribute('aria-pressed',!!t);v3.explode(t/100);shownState()}
- for(let k of ['Studio','Front','Crown','Back'])click(k,()=>{spread(0);v3.view(k)})
+ const press=(id,on)=>{$(id).className=on?'on':'';$(id).setAttribute('aria-pressed',on);shownState()},flip=(id,act)=>click(id,()=>{let on=$(id).className!=='on';act(on);press(id,on)})
+ flip('bandLength',on=>v3.band(!on));flip('night',on=>{$('viewport').classList.toggle('dark',on);v3.night(on)});flip('run',on=>v3.run(on))
+ for(let k of ['Studio','Front','Crown','Back','Bracelet'])click(k,()=>{spread(0);if(k==='Bracelet')press('bandLength',false);v3.view(k)})
  click('Layers',()=>{let on=!+$('spread').value;spread(on?100:0);v3.view(on?'Layers':'Studio')})
  $('Studio').click();$('spread').oninput=e=>{if(+e.target.value)$('spreadBox').hidden=false;v3.explode(+e.target.value/100);shownState()};$('light').oninput=e=>v3.light(+e.target.value)
  // Exports come from the 3D view, so show it first if a drawing is open.

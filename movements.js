@@ -1,6 +1,7 @@
 // Movements the watch can be built around. Sizes in mm, from makers' published documents where they could be read.
 // fit: casing diameter, over: largest diameter, stem: crown axis below the dial seat, bores: hour, minute, seconds hand holes,
-// hole: dial centre hole, date: date centre from the middle, window: date opening, rise: hand heights above the dial seat.
+// hole: dial centre hole, date: date centre from the middle, window: date opening.
+// feet: dial feet positions.
 // confirm: figures that need the maker's own drawing before anything is ordered.
 export const MOVEMENTS={
  'Sellita SW200-1':{fit:25.6,over:26,height:4.6,stem:1.8,bores:[1.5,.9,.25],hole:2,date:10.4,window:[2.7,2],has:['Date'],vph:28800,reserve:[38,41],lift:50,maker:'Sellita, Switzerland',swiss:true,source:'Sellita technical documentation SW200-1, revision 07 (2 September 2024)',confirm:['crown axis height','date window size','dial feet positions','hand pipe lengths']},
