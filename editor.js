@@ -20,6 +20,7 @@ const shown={
  backCenter:d=>d.back==='Solid',bezel:d=>!['Smooth','Fluted'].includes(d.bezelType),bezelColor:d=>shown.bezel(d)&&d.bezel==='Custom',bezelColor2:d=>d.bezelType==='GMT',
  dialColor:d=>d.dial==='Custom',dateDay:d=>d.date!=='None',magnifier:d=>d.date!=='None',accentColor:d=>d.accent==='Custom',gmtHour:d=>d.gmtHand==='On',
  secondHand:d=>d.subdials!=='Small seconds',...Object.fromEntries(['barrel','centerPin','center','thirdPin','third','fourthPin','fourth','escapePin','turns','amplitude','balanceI','lift'].map(k=>[k,d=>d.calibre==='Own design'])),
+ rotorMetal:d=>['Openworked','Solid'].includes(d.rotor)||d.rotor==='Standard'&&d.calibre==='Own design',
  strapColor:d=>['Rubber','Leather','NATO'].includes(d.band),stitchColor:d=>['Leather','NATO'].includes(d.band)}
 const kind=k=>{let [,t,a]=F[k];return typeof t==='number'?'number':a?.type||'choice'}
 
@@ -114,7 +115,7 @@ function report(){
  let list=checks(),lines=l=>l.map(([n,v])=>n+': '+v).join('\n')
  $('stats').textContent=lines([['Case',d.D+' × '+d.H+' mm'],['Lug to lug',d.L+' mm'],['Rim around the crystal',((d.D-d.aperture)/2).toFixed(2)+' mm'],['Strap',d.W+' mm'],...build(),...gears()])
  $('checkCount').hidden=!list.length;$('checkCount').textContent=list.length
- $('partNotes').innerHTML=list.filter(([g])=>g===group).map(([,t])=>'<p>'+t+'</p>').join('')+(group==='Movement'?'<p class=hint style="white-space:pre-line">'+lines(gears())+'</p>':'')
+ $('partNotes').innerHTML=list.filter(([g])=>g===group).map(([,t])=>'<p>'+t+'</p>').join('')+(group==='Movement'&&d.calibre!=='Own design'?'<p class=hint>'+(d.calibre==='Sellita SW200-1'?'The view through the back follows Sellita\'s own drawings of the SW200-1. It is a picture, not CAD data.':'The view through the back borrows the layout of the SW200-1 at the size of this movement, so it will look different in reality.')+'</p>':'')+(group==='Movement'?'<p class=hint style="white-space:pre-line">'+lines(gears())+'</p>':'')
  $('checks').innerHTML='<strong>'+(list.length?list.length+' design check'+(list.length>1?'s':'')+' to look at':'All checks passed')+'</strong>'+list.map(([g,t])=>'<button data-g="'+g+'">'+g+': '+t+'</button>').join('')
  for(let b of $('checks').querySelectorAll('button'))b.onclick=()=>select(b.dataset.g)
  markPreset()

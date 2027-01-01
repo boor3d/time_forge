@@ -7,6 +7,8 @@ import {studioRenderer} from './render.js'
 import {revolve,tube,knurl,extrude,outline,loft,brush,punch} from './shapes.js'
 import * as W from './watchparts.js'
 import {movement} from './movement.js'
+import {bought,boughtAngles} from './bought.js'
+import {movement as chosen} from './movements.js'
 import {angles} from './caliber.js'
 import {strap,wristPath} from './bracelet.js'
 import {engrave} from './engraving.js'
@@ -119,8 +121,10 @@ function build(d){
  p=parts[5]
  if(d.back==='Solid'){group='Back';W.solidBack(kit)}
  else{
- group='Movement';p=new T.Group();p.rotation.y=pi;p.position.z=levels.seat-1.5;parts[5].add(p)
- calibre=movement({...kit,forged,chrome,steel})
+ group='Movement';p=new T.Group();p.rotation.y=pi;parts[5].add(p)
+ // `inside` opens a group of its own in the one given and draws there from then on.
+ const tray={...kit,forged,chrome,steel,inside:g=>{g.add(p=new T.Group());return p}}
+ if(levels.movement.own){p.position.z=levels.seat-1.5;calibre=movement(tray)}else{calibre=null;bought(tray,levels.movement,p,levels.seat)}
  p=parts[5];group='Back'
  // Display back: sapphire in a polished frame, and a sloping flange that leads down to the movement.
  const low2=levels.seat-2.8
@@ -151,7 +155,7 @@ function view(name){
 // round, because the calibre is described from the back.
 function pose(){
  if(!root)return
- const at=clock?angles(design,clock,calibre||undefined):null,hands={hour:1,minute:1,second:1}
+ const make=chosen(design),at=clock?make.own?angles(design,clock,calibre||undefined):boughtAngles(make,clock):null,hands={hour:1,minute:1,second:1}
  root.traverse(o=>{
   const k=o.userData.turns;if(k)o.rotation.z=!at?0:k==='gmt'?-at.hour/2:hands[k]?-at[k]:at[k]??0
   // The hairspring is fixed at its outer end and wound from the inside.
